@@ -1,0 +1,61 @@
+name: Release
+
+# Neue Version veröffentlichen:  git tag v0.6.1  &&  git push origin v0.6.1
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Version aus Tag setzen
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          if ($v -notmatch '^\d+\.\d+\.\d+') { $v = "0.0.0-dev" }
+          (Get-Content engine/version.py) -replace 'VERSION = ".*"', "VERSION = `"$v`"" | Set-Content engine/version.py
+          "APPVER=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Pakete
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Wisp.exe bauen
+        run: >
+          pyinstaller --noconfirm --clean --windowed --icon wisp.ico --name Wisp
+          --add-data "ui;ui" --add-data "signatures.txt;." --add-data "wisp.ico;."
+          --hidden-import pystray._win32 wisp.py
+
+      - name: Inno Setup installieren
+        run: choco install innosetup -y --no-progress
+
+      - name: Wisp-Setup.exe bauen
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyVersion=$env:APPVER" installer\wisp.iss
+
+      - name: Release veröffentlichen
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Wisp-Setup.exe
+          generate_release_notes: true
+
+      - name: Setup als Artefakt (manueller Lauf)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Wisp-Setup
+          path: dist/Wisp-Setup.exe

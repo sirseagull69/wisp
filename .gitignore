@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+model/*.txt
+!model/HIER-MODELL-ABLEGEN.txt

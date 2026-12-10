@@ -1,0 +1,269 @@
+"""Das Herz von Wisp: verbindet Scanner, Quarantäne, Download-Wache und Autostart-Wache."""
+import os
+import platform
+import string
+import sys
+import threading
+import time
+from pathlib import Path
+
+from . import autostart, quarantine
+from .scanner import Scanner
+from .store import Store
+
+SKIP_DIRS = {"$recycle.bin", "system volume information", "windowsapps", "winsxs", "node_modules", ".git"}
+
+
+def downloads_dir() -> Path:
+    return Path.home() / "Downloads"
+
+
+def default_watch_dirs():
+    return [str(p) for p in (Path.home() / "Downloads", Path.home() / "Desktop") if p.is_dir()]
+
+
+class Core:
+    def __init__(self):
+        self.store = Store()
+        self.scanner = Scanner(use_ai=self.store.data["settings"]["ai"])
+        self.scanner.threshold = float(self.store.data["settings"].get("threshold", 0.7))
+        self.events = []          # Funde für die Oberfläche (Fund-Fenster)
+        self.on_event = None      # wird von wisp.py gesetzt (Windows-Benachrichtigung)
+        self.sig_state = {"running": False, "msg": ""}
+        self.autostart_now = []
+        self.scan_state = {"running": False}
+        self._stop = threading.Event()
+        self._observer = None
+        self.store.log(f"Wisp gestartet · Engine: {self.scanner.engine_name}", "info")
+        if self.scanner.ai_error:
+            self.store.log(self.scanner.ai_error, "info")
+
+    # ---------- Prüfen einer Datei ----------
+    # ---------- Ausnahmen ----------
+    def allowed_hashes(self):
+        return {a["hash"] for a in self.store.data["settings"]["allow"]}
+
+    def allow(self, res):
+        h = res.get("hash")
+        if h and h not in self.allowed_hashes():
+            self.store.data["settings"]["allow"].append({"hash": h, "file": res.get("file"), "ts": time.time()})
+            self.store.save()
+
+    def excluded(self, path) -> bool:
+        p = str(path).lower()
+        return any(p.startswith(d.lower().rstrip("\\/") ) for d in self.store.data["settings"]["exclude_dirs"])
+
+    def watch_dirs(self):
+        return self.store.data["settings"]["watch_dirs"] or default_watch_dirs()
+
+    def check(self, path, source="scan") -> dict:
+        res = self.scanner.scan(path)
+        if res.get("hash") and res["hash"] in self.allowed_hashes():
+            res["verdict"] = "erlaubt"
+            self.store.count_file(False)
+            return res
+        bad = res["verdict"] == "gefährlich"
+        self.store.count_file(threat=bad)
+        s = self.store.data["settings"]
+        if res["verdict"] in ("gefährlich", "verdächtig"):
+            res["source"] = source
+            res["ts"] = time.time()
+            if bad and s["auto_quarantine"]:
+                try:
+                    meta = quarantine.put(res)
+                    res["quarantined"] = meta["id"]
+                    self.store.log(f"{res['file']} → BLOCKIERT ({res['threat']}), Quarantäne", "bad")
+                except Exception as e:
+                    self.store.log(f"{res['file']} → gefährlich, Quarantäne fehlgeschlagen: {e}", "bad")
+            else:
+                self.store.log(f"{res['file']} → {res['verdict'].upper()} {res['score']}", "warn")
+            self.events.append(res)
+            if self.on_event:
+                try:
+                    self.on_event(res)
+                except Exception:
+                    pass
+        elif source != "scan":
+            self.store.log(f"{source} {res['file']} → sauber", "ok")
+        return res
+
+    # ---------- Scans ----------
+    def targets(self, kind, folder=None):
+        if kind == "schnell":
+            roots = [downloads_dir(), Path.home() / "Desktop", Path(os.environ.get("TEMP", "/tmp"))]
+            roots += [Path(autostart.exe_from_command(e["command"])) for e in autostart.entries()]
+        elif kind == "ordner" and folder:
+            roots = [Path(folder)]
+        elif kind == "datei" and folder:
+            return [Path(folder)]
+        else:  # voll
+            if sys.platform == "win32":
+                roots = [Path(f"{d}:\\") for d in string.ascii_uppercase if Path(f"{d}:\\").exists()]
+            else:
+                roots = [Path.home()]
+        files = []
+        for r in roots:
+            if r.is_file():
+                files.append(r)
+                continue
+            for dp, dns, fns in os.walk(r):
+                dns[:] = [d for d in dns if d.lower() not in SKIP_DIRS and not self.excluded(Path(dp) / d)]
+                for fn in fns:
+                    p = Path(dp) / fn
+                    if self.scanner.wants(p):
+                        files.append(p)
+                if self._stop.is_set():
+                    return files
+        return files
+
+    def start_scan(self, kind="schnell", folder=None):
+        if self.scan_state.get("running"):
+            return False
+        self._stop.clear()
+        self.scan_state = {"running": True, "kind": kind, "phase": "Dateien suchen …", "done": 0, "total": 0,
+                           "threats": 0, "current": "", "started": time.time(), "stream": []}
+        threading.Thread(target=self._scan_worker, args=(kind, folder), daemon=True).start()
+        return True
+
+    def _scan_worker(self, kind, folder):
+        st = self.scan_state
+        files = self.targets(kind, folder)
+        st["total"] = len(files)
+        st["phase"] = "Prüfe"
+        for p in files:
+            if self._stop.is_set():
+                break
+            st["current"] = str(p)
+            r = self.check(p, "scan")
+            st["done"] += 1
+            if r["verdict"] in ("gefährlich", "verdächtig"):
+                st["threats"] += 1
+            st["stream"].insert(0, {"r": {"sauber": "OK"}.get(r["verdict"], r["verdict"].upper()), "p": str(p)})
+            del st["stream"][9:]
+        dur = time.time() - st["started"]
+        result = "abgebrochen" if self._stop.is_set() else (f"{st['threats']} Funde" if st["threats"] else "sauber")
+        self.store.data["scans"].insert(0, {"ts": time.time(), "kind": kind, "dur": round(dur), "files": st["done"],
+                                            "result": result, "device": platform.node()})
+        del self.store.data["scans"][50:]
+        self.store.data["stats"]["last_scan"] = time.time()
+        self.store.log(f"{kind}scan fertig: {st['done']} Dateien, {result}", "ok" if not st["threats"] else "bad")
+        st["running"] = False
+        st["phase"] = "fertig"
+
+    def stop_scan(self):
+        self._stop.set()
+
+    # ---------- Signatur-Update ----------
+    def update_signatures(self):
+        if self.sig_state["running"]:
+            return False
+        self.sig_state = {"running": True, "msg": "Lade Signaturen …"}
+
+        def work():
+            from . import signatures
+            try:
+                n = signatures.update(self.store.data["settings"].get("abuse_key", ""))
+                self.scanner.load_signatures()
+                self.sig_state = {"running": False, "msg": f"+{n} neue Signaturen"}
+                self.store.log(f"Signatur-Update: +{n} neu, gesamt {len(self.scanner.signatures)}", "info")
+            except Exception as e:
+                self.sig_state = {"running": False, "msg": f"Update fehlgeschlagen: {e}"}
+                self.store.log(f"Signatur-Update fehlgeschlagen: {e}", "warn")
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def signature_loop(self):
+        """Einmal am Tag automatisch aktualisieren."""
+        from . import signatures
+        while True:
+            last = signatures.last_update()
+            if self.store.data["settings"].get("abuse_key") and (not last or time.time() - last > 86400):
+                self.update_signatures()
+            time.sleep(3600)
+
+    # ---------- Download-Wache ----------
+    def start_watch(self):
+        if self._observer or not self.store.data["settings"]["realtime"]:
+            return
+        try:
+            from watchdog.events import FileSystemEventHandler
+            from watchdog.observers import Observer
+        except Exception:
+            self.store.log("Download-Wache nicht verfügbar (watchdog fehlt)", "warn")
+            return
+        core = self
+
+        class H(FileSystemEventHandler):
+            def _handle(self, path):
+                if path.endswith((".crdownload", ".part", ".tmp")) or not core.scanner.wants(path) or core.excluded(path):
+                    return
+                threading.Thread(target=core._check_when_ready, args=(path,), daemon=True).start()
+
+            def on_created(self, e):
+                if not e.is_directory:
+                    self._handle(e.src_path)
+
+            def on_moved(self, e):
+                if not e.is_directory:
+                    self._handle(e.dest_path)
+
+        dirs = self.watch_dirs()
+        obs = Observer()
+        for d in dirs:
+            if Path(d).is_dir():
+                obs.schedule(H(), d, recursive=False)
+        obs.daemon = True
+        obs.start()
+        self._observer = obs
+        self.store.log(f"Download-Wache aktiv: {', '.join(dirs)}", "info")
+
+    def stop_watch(self):
+        if self._observer:
+            self._observer.stop()
+            self._observer = None
+
+    def restart_watch(self):
+        self.stop_watch()
+        self.start_watch()
+
+    def _check_when_ready(self, path):
+        # warten, bis der Browser fertig geschrieben hat
+        last = -1
+        for _ in range(30):
+            try:
+                size = os.path.getsize(path)
+            except OSError:
+                return
+            if size == last and size > 0:
+                break
+            last = size
+            time.sleep(1)
+        self.check(path, "download")
+
+    # ---------- Autostart-Wache ----------
+    def autostart_check(self):
+        now = autostart.entries()
+        base = set(self.store.data["autostart_baseline"])
+        new = [e for e in now if e["id"] not in base]
+        first = not base
+        for e in new:
+            if not first:
+                exe = autostart.exe_from_command(e["command"])
+                verdict = "unbekannt"
+                if Path(exe).is_file():
+                    r = self.check(exe, "autostart")
+                    verdict = r["verdict"]
+                self.store.log(f"autostart +{e['name']} → {verdict}", "warn" if verdict != "sauber" else "ok")
+        self.autostart_now = now
+        self.store.data["autostart_baseline"] = [e["id"] for e in now]
+        self.store.save()
+        return now
+
+    def autostart_loop(self):
+        while True:
+            if self.store.data["settings"]["autostart_watch"]:
+                try:
+                    self.autostart_check()
+                except Exception as e:
+                    self.store.log(f"Autostart-Check Fehler: {e}", "warn")
+            time.sleep(60)

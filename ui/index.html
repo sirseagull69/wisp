@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wisp</title>
+<style>
+@font-face{font-family:JBM;src:local("JetBrains Mono"),local("Cascadia Mono"),local("Consolas")}
+:root{--bg:#07090C;--panel:#0C1015;--line:#1A2028;--text:#D7DEE8;--muted:#8C97A8;--dim:#5E6878;--acc:#B6FF5C;--bad:#FF4D5E;--warn:#FFB547}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace;font-size:13px}
+button{font-family:inherit;cursor:pointer}
+.app{padding:22px 32px;display:flex;flex-direction:column;gap:22px;min-height:100vh;max-width:1560px;margin:0 auto}
+input.key{flex:1;min-width:0;min-height:38px;background:var(--bg);border:1px solid #2A3340;color:var(--text);font:inherit;padding:0 10px}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px}.brand b{font-size:20px;letter-spacing:3px;color:#fff}
+.tag{font-size:11px;letter-spacing:2px;color:var(--muted);border:1px solid #2A3340;padding:3px 7px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{min-height:42px;padding:0 14px;background:none;border:0;color:var(--muted);font-size:14px}
+nav button.on{background:var(--acc);color:var(--bg);font-weight:700}
+.badge{color:var(--bad);margin-left:6px}
+.live{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;padding:8px 12px;border:1px solid #2B3A1E;background:#0E1509;color:var(--acc)}
+.live.off{color:var(--warn);border-color:#3A2A12;background:#150F06}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.box{border:1px solid var(--line);background:var(--panel);padding:16px}
+.lbl{font-size:11px;letter-spacing:2px;color:var(--muted)}
+h1{margin:0;font-size:32px;font-weight:800;color:#fff}
+.sub{color:var(--muted);font-size:12px;margin-top:4px}
+.grid{display:grid;gap:10px}
+.stat .n{font-size:24px;font-weight:800;color:var(--acc)}.stat .n.bad{color:var(--bad)}.stat .t{font-size:11px;color:var(--muted)}
+.btn{min-height:46px;padding:0 22px;border:0;background:var(--acc);color:var(--bg);font-weight:800;font-size:14px;letter-spacing:1px}
+.btn.ghost{background:none;border:1px solid #2A3340;color:var(--text);font-weight:500}
+.btn.red{background:var(--bad)}.btn.redghost{background:none;border:1px solid #5A1F27;color:#FF8A95;font-weight:500}
+.btn:disabled{opacity:.4;cursor:default}
+.mod{display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:12px 14px}
+.mod b{display:block;color:#fff;font-size:13px}.mod small{color:var(--muted);font-size:11px}
+.sw{width:44px;height:24px;border:0;padding:3px;background:#2A3340;display:flex;flex:none}
+.sw span{width:18px;height:18px;background:var(--bg)}.sw.on{background:var(--acc);justify-content:flex-end}
+.bar{height:8px;background:var(--line)}.bar i{display:block;height:100%;background:var(--acc)}
+.log div{display:flex;gap:12px;line-height:1.6;font-size:12px}.log .t{color:var(--dim);flex:none}
+.ok{color:#9FB0A0}.bad{color:var(--bad)}.warn{color:var(--warn)}.info{color:#7FA7C9}
+.radar{position:relative;width:380px;max-width:100%;aspect-ratio:1}
+.radar .r{position:absolute;border:1px solid #1E2A1C;border-radius:50%}
+.sweep{position:absolute;left:50%;top:50%;width:50%;height:50%;transform-origin:0 0;background:conic-gradient(from 0deg at 0 0,rgba(182,255,92,.25),rgba(182,255,92,0) 60deg);animation:spin 4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.blip{position:absolute;display:flex;align-items:center;gap:8px;font-size:11px}.blip i{width:10px;height:10px;background:var(--acc)}
+.threat{border:1px solid #5A1F27;background:#150A0D;padding:16px;display:flex;flex-direction:column;gap:8px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;letter-spacing:1.5px;color:var(--dim);font-weight:500;padding:10px 14px}
+td{padding:12px 14px;border-top:1px solid #141A22}tr.sel td{background:#151A22}tr.sel td:first-child{box-shadow:inset 3px 0 var(--bad)}
+tbody tr{cursor:pointer}
+.types{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.type{text-align:left;min-height:90px;padding:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);display:flex;flex-direction:column;gap:6px}
+.type b{color:#fff;font-size:14px}.type small{color:var(--muted)}.type.on{border-color:var(--acc);background:#0E1509}.type.on b{color:var(--acc)}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart{display:flex;align-items:flex-end;gap:12px;height:140px;border-bottom:1px solid var(--line)}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:10px;color:var(--dim)}
+.chart i{width:100%;max-width:38px;background:var(--acc);min-height:2px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:9}
+.modal.show{display:flex}
+.fund{width:540px;max-width:94vw;background:#0B0D11;border:1px solid #5A1F27;border-top:6px solid var(--bad);padding:26px 28px;display:flex;flex-direction:column;gap:18px}
+.fund.warnish{border-color:#4A3410;border-top-color:var(--warn)}
+.why div{display:flex;gap:10px;line-height:1.45;margin-top:8px}.why div:before{content:"▸";color:var(--bad)}
+.empty{color:var(--dim);padding:20px;text-align:center}
+a.link{color:var(--acc);background:none;border:0;padding:0;font-size:12px;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <svg width="28" height="32" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1 L22 5 V13 C22 20 17.5 24.5 12 27 C6.5 24.5 2 20 2 13 V5 Z" fill="none" stroke="#B6FF5C" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="#B6FF5C"/></svg>
+      <b>WISP</b><span class="tag">KI-ANTIVIRUS</span>
+    </div>
+    <nav id="nav">
+      <button data-tab="schutz" class="on">SCHUTZ</button>
+      <button data-tab="scan">SCAN</button>
+      <button data-tab="geraete">GERÄTE</button>
+      <button data-tab="quarantaene">QUARANTÄNE<span class="badge" id="qbadge"></span></button>
+      <button data-tab="einstellungen">EINSTELLUNGEN</button>
+    </nav>
+    <span class="live" id="live"><span class="dot"></span><span id="livetxt">ECHTZEITSCHUTZ AKTIV</span></span>
+  </header>
+  <main id="view"></main>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="fundtitle">
+  <div class="fund" id="fund"></div>
+</div>
+
+<script>
+// ---------- Verbindung zu Python (oder Demo im Browser) ----------
+let demo = true;
+let api = null, S = null, tab = 'schutz', scanKind = 'schnell', qSel = 0, showingEvent = false;
+
+const DEMO = {
+  state: () => ({
+    settings:{realtime:true,autostart_watch:true,ai:true,auto_quarantine:true,threshold:.7},
+    stats:{files_checked:1284,threats_total:7,last_scan_txt:'10.12. 16:18',clean_days:0,today:1284,deleted:14,restored:2},
+    engine:'Signaturen + Heuristik',ai_ok:false,ai_error:'Kein KI-Modell installiert',signatures:0,
+    log:[{t:'16:14',text:'download obs-studio-setup.exe → sauber',kind:'ok'},{t:'14:52',text:'free_vbucks_gen.exe → BLOCKIERT (Dropper.Verdacht), Quarantäne',kind:'bad'},{t:'11:30',text:'autostart +Discord → sauber',kind:'ok'}],
+    scan:{running:false},scans:[{when:'10.12. 09:02',kind:'voll',dur:708,files:48210,result:'sauber',device:'GAMING-PC'}],
+    events:0,quarantine:[{id:'a',file:'free_vbucks_gen.exe',threat:'Dropper.Verdacht',score:.94,device:'GAMING-PC',date:'10.12. 14:52',original:'C:\\Users\\Nils\\Downloads\\free_vbucks_gen.exe',size:4400000,hash:'9f2c…',reasons:['Code ist absichtlich unlesbar gemacht','will sich in den Autostart eintragen']}],
+    q_bytes:4400000,days:[{d:'FR',files:920,threats:0},{d:'SA',files:1410,threats:0},{d:'SO',files:760,threats:0},{d:'MO',files:1880,threats:1},{d:'DI',files:1120,threats:0},{d:'MI',files:640,threats:0},{d:'DO',files:1284,threats:1}],
+    device:{name:'GAMING-PC',os:'Windows 11'},watching:true,run_at_login:true,sig:{running:false,msg:'',last:'10.12. 16:02'},has_key:false,version:'0.6.0',update:{available:false,checked_txt:'10.12. 20:10',error:null},exclude_dirs:[],allow:[{hash:'ab',file:'mein_tool.exe',date:'09.12. 20:11'}],autostart_count:3,autostart:[{name:'Discord',where:'Registry (HKCU)'},{name:'Steam',where:'Registry (HKCU)'},{name:'SecurityHealth',where:'Registry (HKLM)'}],watch_dirs:['C:\\Users\\Nils\\Downloads']}),
+  next_event:()=>null,event_action:()=>true,start_scan:()=>true,stop_scan:()=>true,set_setting:()=>true,q_restore:()=>'',q_delete:()=>true,set_run_at_login:()=>true,update_signatures:()=>true,add_dir:()=>true,remove_dir:()=>true,remove_allow:()=>true,set_threshold:()=>true,check_update:()=>false,install_update:()=>false
+};
+const call = async (fn, ...a) => demo ? DEMO[fn](...a) : await window.pywebview.api[fn](...a);
+
+// ---------- Helfer ----------
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mb = (b) => b > 1e6 ? (b/1e6).toFixed(1).replace('.',',')+' MB' : Math.round((b||0)/1e3)+' KB';
+const num = (n) => (n||0).toLocaleString('de-DE');
+const sw = (key, on) => `<button class="sw ${on?'on':''}" aria-pressed="${on}" aria-label="${key}" onclick="toggle('${key}',${!on})"><span></span></button>`;
+const shield = (c, check) => `<svg width="64" height="74" viewBox="0 0 24 28" aria-hidden="true" style="filter:drop-shadow(0 0 14px ${c}88)"><path d="M12 1 L22 5 V13 C22 20 17.5 24.5 12 27 C6.5 24.5 2 20 2 13 V5 Z" fill="#0B0F0A" stroke="${c}" stroke-width="1.6"/>${check?'<path d="M7.5 13.5 L10.8 16.8 L16.5 10.5" fill="none" stroke="'+c+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M12 8 V15" stroke="'+c+'" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.5" fill="'+c+'"/>'}</svg>`;
+const logBox = (n) => `<div class="box log">${S.log.slice(0,n).map(l=>`<div><span class="t">${l.t}</span><span class="${l.kind} ell">${esc(l.text)}</span></div>`).join('') || '<div class="empty">Noch nichts passiert.</div>'}</div>`;
+
+// ---------- Seiten ----------
+function pageSchutz(){
+  const s = S.settings, st = S.stats, q = S.quarantine[0], sc = S.scan;
+  const protectedAll = s.realtime && s.autostart_watch;
+  const status = S.quarantine.length ? 'BEDROHUNG IN QUARANTÄNE' : protectedAll ? 'DU BIST GESCHÜTZT' : 'SCHUTZ TEILWEISE AUS';
+  return `<div class="row">
+  <section class="col" style="flex:1 1 400px;align-items:center">
+    <div class="radar">
+      <div class="r" style="inset:0"></div><div class="r" style="inset:18%"></div><div class="r" style="inset:34%;border:2px solid #2E4423"></div>
+      <div class="sweep"></div>
+      <div style="position:absolute;left:calc(50% - 32px);top:calc(50% - 37px)">${shield(protectedAll?'#B6FF5C':'#FFB547', true)}</div>
+      <div class="blip" style="left:14%;top:22%"><i></i>${esc(S.device.name.toUpperCase())}</div>
+      ${q ? `<div class="blip bad" style="left:20%;top:74%;font-weight:700"><i style="background:var(--bad)"></i>BLOCKIERT</div>` : ''}
+      <div class="blip" style="left:62%;top:64%;color:var(--muted)"><i style="background:none;border:1px solid var(--muted)"></i>DOWNLOADS</div>
+    </div>
+    <div class="box" style="width:100%;max-width:420px">
+      ${sc.running ? `<div style="display:flex;justify-content:space-between"><span class="lbl">SCANNE · ${esc(sc.kind.toUpperCase())}</span><b style="color:var(--acc)">${pct(sc)} %</b></div>
+        <div class="bar" style="margin:10px 0"><i style="width:${pct(sc)}%"></i></div><div class="ell" style="color:var(--dim);font-size:11px">${esc(sc.current||sc.phase)}</div>`
+      : `<div style="display:flex;justify-content:space-between"><span class="lbl">LETZTER SCAN</span><span>${esc(st.last_scan_txt)}</span></div>`}
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="btn" onclick="go('scan');startScan('voll')" ${sc.running?'disabled':''}>&gt; VOLLSCAN</button>
+      <button class="btn ghost" onclick="go('scan');startScan('datei')" ${sc.running?'disabled':''}>&gt; DATEI PRÜFEN</button>
+    </div>
+  </section>
+  <section class="col" style="flex:1 1 420px">
+    <div><h1>${status}</h1><div class="sub">Engine: ${esc(S.engine)}${S.signatures?' · '+num(S.signatures)+' Signaturen':''}</div></div>
+    <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div class="mod"><div style="flex:1"><b>ECHTZEITSCHUTZ</b><small>${S.watching?'Download-Wache läuft':'aus'}</small></div>${sw('realtime',s.realtime)}</div>
+      <div class="mod"><div style="flex:1"><b>AUTOSTART-WACHE</b><small>meldet neue Einträge</small></div>${sw('autostart_watch',s.autostart_watch)}</div>
+      <div class="mod"><div style="flex:1"><b>AUTO-QUARANTÄNE</b><small>Funde sofort einsperren</small></div>${sw('auto_quarantine',s.auto_quarantine)}</div>
+      <div class="mod"><div style="flex:1"><b>KI-MODELL</b><small>${S.ai_ok?'EMBER aktiv':'nicht installiert'}</small></div>${sw('ai',s.ai)}</div>
+      <div class="mod"><div style="flex:1"><b>MIT WINDOWS STARTEN</b><small>läuft unten im Tray</small></div>${sw('run_at_login',S.run_at_login)}</div>
+      <div class="mod"><div style="flex:1"><b>SIGNATUREN</b><small class="${S.has_key?'':'warn'}">${S.has_key?num(S.signatures)+' · '+esc(S.sig.running?'lädt …':'Update '+S.sig.last):'Key fehlt – siehe SCAN'}</small></div><button class="btn ghost" style="min-height:30px;padding:0 10px;font-size:11px" onclick="sigUpdate()" ${S.sig.running?'disabled':''}>UPDATE</button></div>
+    </div>
+    ${q ? `<div class="threat">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b class="bad" style="letter-spacing:1px">▲ BEDROHUNG BLOCKIERT · ${esc(q.date)}</b><span style="background:var(--bad);color:var(--bg);font-weight:700;padding:2px 8px;font-size:12px">SCORE ${Number(q.score).toFixed(2)}</span></div>
+      <b style="color:#fff;font-size:15px">${esc(q.threat)}</b><span style="color:#B9A3A7;font-size:12px">${esc(q.file)} · ${esc((q.reasons||[])[0]||'')}</span>
+      <div style="display:flex;gap:8px"><button class="btn red" style="min-height:40px" onclick="qDelete('${q.id}')">LÖSCHEN</button><button class="btn redghost" style="min-height:40px" onclick="go('quarantaene')">DETAILS</button></div>
+    </div>` : ''}
+    <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="box stat"><div class="n">${num(st.files_checked)}</div><div class="t">DATEIEN GEPRÜFT</div></div>
+      <div class="box stat"><div class="n bad">${num(st.threats_total)}</div><div class="t">BEDROHUNGEN GESAMT</div></div>
+      <div class="box stat"><div class="n">${st.clean_days==null?'–':st.clean_days}</div><div class="t">TAGE OHNE FUND</div></div>
+    </div>
+    ${logBox(5)}
+  </section></div>
+  ${!S.stats.last_scan ? `<div class="box" style="margin-top:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-color:#2B3A1E;background:#0E1509"><b style="color:var(--acc)">TIPP</b><span style="flex:1">Mach einen ersten Schnellscan, damit Wisp weiß, wie dein PC aussieht.</span><button class="btn" onclick="go('scan');startScan('schnell')">&gt; SCHNELLSCAN</button></div>` : ''}
+  <div class="row" style="margin-top:22px">
+    <div class="box col" style="flex:1 1 380px;gap:12px"><span class="lbl">GEPRÜFT · LETZTE 7 TAGE</span>${weekChart(110)}</div>
+    <div class="box col" style="flex:1 1 380px;gap:8px">
+      <div style="display:flex;justify-content:space-between"><span class="lbl">AUTOSTART · ${S.autostart_count} EINTRÄGE</span><span style="font-size:11px;color:var(--muted)">${S.settings.autostart_watch?'wird überwacht':'Wache aus'}</span></div>
+      ${S.autostart.map(a=>`<div style="display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:5px 0;border-top:1px solid #141A22"><span class="ell" style="color:#fff">${esc(a.name)}</span><span style="color:var(--dim);flex:none">${esc(a.where)}</span></div>`).join('') || '<div class="empty">Wird beim Start eingelesen …</div>'}
+    </div>
+    <div class="box col" style="flex:1 1 320px;gap:8px;font-size:12px"><span class="lbl">ÜBERWACHT</span>
+      ${S.watch_dirs.map(d=>`<div class="ell" style="color:#fff">${esc(d)}</div>`).join('')}
+      <div style="display:flex;justify-content:space-between;margin-top:6px"><span style="color:var(--muted)">Quarantäne</span><span>${S.quarantine.length} Dateien · ${mb(S.q_bytes)}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Auto-Quarantäne ab</span><span>Score ${S.settings.threshold}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Gerät</span><span>${esc(S.device.name)}</span></div>
+    </div>
+  </div>`;
+}
+function weekChart(h){
+  const max = Math.max(1, ...S.days.map(d=>d.files));
+  return `<div class="chart" style="height:${h+30}px">${S.days.map(d=>`<div>${num(d.files)}<i style="height:${Math.round(d.files/max*h)}px;${d.threats?'background:var(--bad)':''}"></i></div>`).join('')}</div>
+    <div style="display:flex;gap:12px">${S.days.map(d=>`<span style="flex:1;text-align:center;font-size:11px;color:var(--muted)">${d.d}</span>`).join('')}</div>`;
+}
+const pct = (sc) => sc.total ? Math.floor(sc.done / sc.total * 100) : 0;
+
+function pageScan(){
+  const sc = S.scan, types = [['schnell','SCHNELLSCAN','Downloads, Desktop, Temp, Autostart'],['voll','VOLLSCAN','alle Laufwerke · dauert länger'],['ordner','ORDNER','einen Ordner auswählen'],['datei','EINZELNE DATEI','eine Datei auswählen und prüfen']];
+  const el = sc.started ? Math.round(Date.now()/1000 - sc.started) : 0;
+  return `<div class="col" style="gap:22px">
+  <div class="col"><span class="lbl">SCAN-ART WÄHLEN</span>
+    <div class="grid types">${types.map(([k,n,d])=>`<button class="type ${scanKind===k?'on':''}" onclick="scanKind='${k}';render()"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+  </div>
+  <div class="row">
+    <div class="box col" style="flex:1 1 420px;padding:22px;gap:16px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px">
+        <div><span class="lbl">${sc.running?'LÄUFT · '+esc(sc.kind.toUpperCase())+(sc.total?'':' · '+esc(sc.phase)):sc.phase==='fertig'?'FERTIG':'BEREIT'}</span>
+        <div style="font-size:54px;font-weight:800;color:#fff;line-height:1;margin-top:6px">${sc.running||sc.phase==='fertig'?pct(sc):0} %</div></div>
+        <span style="color:var(--muted)">${sc.running?num(sc.done)+' / '+num(sc.total):''}</span>
+      </div>
+      <div class="bar" style="height:10px"><i style="width:${sc.running||sc.phase==='fertig'?pct(sc):0}%"></i></div>
+      <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="box stat"><div class="n">${num(sc.done)}</div><div class="t">GEPRÜFT</div></div>
+        <div class="box stat"><div class="n bad">${sc.threats||0}</div><div class="t">FUNDE</div></div>
+        <div class="box stat"><div class="n" style="color:#fff">${Math.floor(el/60)}:${String(el%60).padStart(2,'0')}</div><div class="t">LAUFZEIT</div></div>
+      </div>
+      <div style="display:flex;gap:10px">${sc.running?`<button class="btn redghost" onclick="call('stop_scan')">ABBRECHEN</button>`:`<button class="btn" onclick="startScan(scanKind)">&gt; STARTEN</button>`}</div>
+    </div>
+    <div class="box log" style="flex:1 1 360px;min-width:0"><div class="lbl" style="margin-bottom:8px">LIVE · DATEIEN</div>
+      ${(sc.stream||[]).map(s=>`<div><span class="${s.r==='OK'||s.r==='ERLAUBT'?'ok':'bad'}" style="width:90px;flex:none">${esc(s.r)}</span><span class="ell" style="color:var(--muted)">${esc(s.p)}</span></div>`).join('') || '<div class="empty">Starte einen Scan.</div>'}
+    </div>
+  </div>
+  <div class="row">
+    <div class="box" style="flex:999 1 520px;padding:0;overflow-x:auto"><div class="lbl" style="padding:14px">LETZTE SCANS</div>
+      <table><thead><tr><th>WANN</th><th>ART</th><th>DATEIEN</th><th>DAUER</th><th>ERGEBNIS</th></tr></thead><tbody>
+      ${S.scans.map(x=>`<tr><td style="color:var(--muted)">${esc(x.when)}</td><td style="color:#fff;font-weight:700">${esc(x.kind.toUpperCase())}</td><td>${num(x.files)}</td><td style="color:var(--muted)">${Math.floor(x.dur/60)}:${String(x.dur%60).padStart(2,'0')}</td><td class="${x.result==='sauber'?'':'bad'}" style="font-weight:700;color:${x.result==='sauber'?'var(--acc)':''}">${esc(x.result)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Noch kein Scan.</td></tr>'}
+      </tbody></table></div>
+    <div class="box col" style="flex:1 1 320px;gap:8px;font-size:12px"><span class="lbl">ENGINE</span>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Stufen</span><span>${esc(S.engine)}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">KI-Modell</span><span class="${S.ai_ok?'':'warn'}">${S.ai_ok?'EMBER geladen':'fehlt'}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Signaturen</span><span>${num(S.signatures)}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Grenze „gefährlich“</span><span>${S.settings.threshold}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Signatur-Update</span><span>${esc(S.sig.last)}</span></div>
+      ${S.sig.msg?`<div style="color:var(--dim)">${esc(S.sig.msg)}</div>`:''}
+      <span class="lbl" style="margin-top:8px">ABUSE.CH-KEY ${S.has_key?'<span style="color:var(--acc)">✓</span>':'<span class="warn">FEHLT</span>'}</span>
+      <div style="color:var(--dim)">Kostenlos auf auth.abuse.ch holen – damit lädt Wisp täglich neue Viren-Hashes.</div>
+      <div style="display:flex;gap:8px"><input class="key" id="keyin" type="password" placeholder="${S.has_key?'gespeichert – neuen eintragen':'Key einfügen'}" aria-label="abuse.ch Auth-Key"><button class="btn ghost" style="min-height:38px;padding:0 12px" onclick="saveKey()">SPEICHERN</button></div>
+      <button class="btn ghost" style="min-height:38px;margin-top:6px" onclick="sigUpdate()" ${S.sig.running||!S.has_key?'disabled':''}>${S.sig.running?'LÄDT …':'SIGNATUREN AKTUALISIEREN'}</button>
+      ${S.ai_ok?'':`<div style="color:var(--dim);margin-top:6px">${esc(S.ai_error||'')}</div>`}
+    </div>
+  </div></div>`;
+}
+
+function pageGeraete(){
+  const st = S.stats, max = Math.max(1, ...S.days.map(d=>d.files));
+  return `<div class="col" style="gap:22px">
+  <div><h1>GERÄTE</h1><div class="sub">Mehrere Geräte kommen in einer späteren Version (Sync über Supabase).</div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
+    <div class="box col" style="gap:12px">
+      <div style="display:flex;justify-content:space-between"><b style="font-size:18px;color:#fff">${esc(S.device.name.toUpperCase())}</b><span style="background:var(--acc);color:var(--bg);font-weight:800;font-size:11px;padding:4px 8px">${S.settings.realtime?'GESCHÜTZT':'TEILWEISE'}</span></div>
+      <span style="color:var(--muted);font-size:12px">${esc(S.device.os)} · dieser PC</span>
+      <div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:12px">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Letzter Scan</span><span>${esc(st.last_scan_txt)}</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Bedrohungen</span><span class="${st.threats_total?'bad':''}">${st.threats_total}</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Engine</span><span>${S.ai_ok?'mit KI':'ohne KI'}</span></div>
+      </div>
+      <button class="btn ghost" onclick="go('scan');startScan('schnell')">&gt; JETZT SCANNEN</button>
+    </div>
+    <div class="box" style="border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--dim);min-height:220px"><span style="font-size:30px;color:#2A3340">+</span>WEITERE GERÄTE · BALD</div>
+  </div>
+  <div class="box col" style="gap:14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px"><span class="lbl">GEPRÜFTE DATEIEN · LETZTE 7 TAGE</span><span style="font-size:12px;color:var(--muted)"><span style="color:var(--acc)">■</span> sauber &nbsp;<span class="bad">■</span> Tag mit Bedrohung</span></div>
+    <div class="chart">${S.days.map(d=>`<div>${num(d.files)}<i style="height:${Math.round(d.files/max*105)}px;${d.threats?'background:var(--bad)':''}"></i></div>`).join('')}</div>
+    <div style="display:flex;gap:12px">${S.days.map(d=>`<span style="flex:1;text-align:center;font-size:11px;color:var(--muted)">${d.d}</span>`).join('')}</div>
+  </div></div>`;
+}
+
+function pageQuarantaene(){
+  const q = S.quarantine, sel = q[Math.min(qSel, q.length-1)], st = S.stats;
+  return `<div class="col" style="gap:22px">
+  <div><h1>QUARANTÄNE</h1><div class="sub">Eingesperrte Dateien sind verschlüsselt und können nichts mehr anrichten.</div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+    <div class="box stat"><div class="n bad">${q.length}</div><div class="t">EINGESPERRT</div></div>
+    <div class="box stat"><div class="n" style="color:#fff">${st.deleted}</div><div class="t">GELÖSCHT</div></div>
+    <div class="box stat"><div class="n">${st.restored}</div><div class="t">WIEDERHERGESTELLT</div></div>
+    <div class="box stat"><div class="n" style="color:#fff">${mb(S.q_bytes)}</div><div class="t">BELEGTER PLATZ</div></div>
+  </div>
+  <div class="row">
+    <div class="box" style="flex:999 1 560px;padding:0;overflow-x:auto"><table><thead><tr><th>DATEI</th><th>BEDROHUNG</th><th>SCORE</th><th>DATUM</th></tr></thead><tbody>
+      ${q.map((m,i)=>`<tr class="${m===sel?'sel':''}" onclick="qSel=${i};render()"><td class="ell" style="color:#fff;font-weight:700;max-width:260px">${esc(m.file)}</td><td style="color:#FF8A95">${esc(m.threat)}</td><td class="${m.score>=.7?'bad':'warn'}" style="font-weight:700">${Number(m.score).toFixed(2)}</td><td style="color:var(--muted)">${esc(m.date)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Quarantäne ist leer. Sehr gut.</td></tr>'}
+    </tbody></table></div>
+    ${sel ? `<aside class="threat" style="flex:1 1 340px;padding:20px;gap:10px">
+      <span class="lbl bad">AUSGEWÄHLT</span><b style="color:#fff;font-size:16px;overflow-wrap:anywhere">${esc(sel.file)}</b>
+      <span style="color:#B9A3A7;font-size:12px">${esc(sel.threat)} · Score ${Number(sel.score).toFixed(2)}</span>
+      <span class="lbl" style="margin-top:6px">WARUM VERDÄCHTIG?</span>
+      <div class="why">${(sel.reasons||[]).map(r=>`<div>${esc(r)}</div>`).join('')}</div>
+      <div style="border-top:1px solid #2E1A1F;padding-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12px">
+        <div style="display:flex;justify-content:space-between;gap:10px"><span style="color:var(--muted)">Original</span><span style="text-align:right;overflow-wrap:anywhere">${esc(sel.original)}</span></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Größe</span><span>${mb(sel.size)}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:10px"><span style="color:var(--muted)">SHA-256</span><span style="color:var(--dim);overflow-wrap:anywhere;text-align:right">${esc((sel.hash||'').slice(0,16))}…</span></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn red" onclick="qDelete('${sel.id}')">ENDGÜLTIG LÖSCHEN</button><button class="btn redghost" onclick="qRestore('${sel.id}')">WIEDERHERSTELLEN</button></div>
+    </aside>` : ''}
+  </div></div>`;
+}
+
+function pageEinstellungen(){
+  const t = S.settings.threshold, lvl = t <= .55 ? 'STRENG' : t >= .8 ? 'LOCKER' : 'NORMAL';
+  const dirList = (kind, arr, empty) => arr.length ? arr.map(d => `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #141A22"><span class="ell" style="flex:1;color:#fff">${esc(d)}</span><button class="btn redghost" style="min-height:32px;padding:0 10px;font-size:11px" onclick='rmDir("${kind}", ${JSON.stringify(d).replace(/'/g,"&#39;")})'>ENTFERNEN</button></div>`).join('') : `<div class="empty" style="padding:12px">${empty}</div>`;
+  return `<div class="col" style="gap:22px">
+  <div><h1>EINSTELLUNGEN</h1><div class="sub">Was Wisp überwacht, was es auslässt und wie streng es ist.</div></div>
+  <div class="row">
+    <div class="box col" style="flex:1 1 420px;gap:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">ÜBERWACHTE ORDNER (DOWNLOAD-WACHE)</span><button class="btn ghost" style="min-height:34px;padding:0 12px;font-size:12px" onclick="addDir('watch')">+ ORDNER</button></div>
+      <div style="color:var(--dim);font-size:12px;margin-bottom:4px">Neue Dateien in diesen Ordnern prüft Wisp sofort.</div>
+      ${dirList('watch', S.watch_dirs, '')}
+    </div>
+    <div class="box col" style="flex:1 1 420px;gap:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">AUSGELASSENE ORDNER</span><button class="btn ghost" style="min-height:34px;padding:0 12px;font-size:12px" onclick="addDir('exclude')">+ ORDNER</button></div>
+      <div style="color:var(--dim);font-size:12px;margin-bottom:4px">Z. B. Spiele- oder Entwickler-Ordner, die Fehlalarme machen.</div>
+      ${dirList('exclude', S.exclude_dirs, 'Keine – Wisp prüft alles.')}
+    </div>
+  </div>
+  <div class="row">
+    <div class="box col" style="flex:1 1 420px;gap:12px">
+      <div style="display:flex;justify-content:space-between"><span class="lbl">EMPFINDLICHKEIT</span><b style="color:var(--acc)">${lvl} · ${t.toFixed(2)}</b></div>
+      <input type="range" min="0.5" max="0.9" step="0.05" value="${t}" aria-label="Empfindlichkeit" style="width:100%;accent-color:#B6FF5C" onchange="setThr(this.value)">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>STRENG · mehr Alarme</span><span>LOCKER · weniger Fehlalarme</span></div>
+      <div style="color:var(--dim);font-size:12px">Ab diesem Score gilt eine Datei als gefährlich und wird eingesperrt. Etwas darunter meldet Wisp sie als „verdächtig“.</div>
+    </div>
+    <div class="box col" style="flex:1 1 420px;gap:6px">
+      <span class="lbl">ERLAUBTE DATEIEN · ${S.allow.length}</span>
+      <div style="color:var(--dim);font-size:12px;margin-bottom:4px">Dateien, die du freigegeben hast. Wisp erkennt sie am Fingerabdruck (SHA-256) – auch wenn sie umbenannt werden.</div>
+      ${S.allow.length ? S.allow.map(a => `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #141A22"><span class="ell" style="flex:1;color:#fff">${esc(a.file)}</span><span style="color:var(--dim);font-size:11px;flex:none">${esc(a.date)}</span><button class="btn redghost" style="min-height:32px;padding:0 10px;font-size:11px" onclick="rmAllow('${a.hash}')">ENTFERNEN</button></div>`).join('') : '<div class="empty" style="padding:12px">Noch nichts erlaubt.</div>'}
+    </div>
+  </div>
+  <div class="box" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    <div style="flex:1"><span class="lbl">VERSION</span><div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px">Wisp ${esc(S.version)}</div>
+    <div style="color:var(--dim);font-size:12px;margin-top:4px">${S.update.error?esc(S.update.error):S.update.available?'Update auf '+esc(S.update.latest)+' verfügbar':'Zuletzt nach Updates gesucht: '+esc(S.update.checked_txt)}</div></div>
+    ${S.update.available?`<button class="btn" onclick="call('install_update').then(()=>refresh(true))" ${S.update.installing?'disabled':''}>${S.update.installing?'LÄDT '+S.update.progress+' %':'JETZT AKTUALISIEREN'}</button>`:`<button class="btn ghost" onclick="call('check_update').then(()=>refresh(true))">NACH UPDATES SUCHEN</button>`}
+  </div></div>`;
+}
+async function addDir(k){ await call('add_dir', k); refresh(true); }
+async function rmDir(k, d){ await call('remove_dir', k, d); refresh(true); }
+async function rmAllow(h){ await call('remove_allow', h); refresh(true); }
+async function setThr(v){ await call('set_threshold', parseFloat(v)); refresh(true); }
+
+// ---------- Fund-Fenster ----------
+async function checkEvents(){
+  if (showingEvent || !S || !S.events) return;
+  const ev = await call('next_event'); if (!ev) return;
+  showingEvent = true;
+  const danger = ev.verdict === 'gefährlich', c = danger ? '#FF4D5E' : '#FFB547';
+  $('#fund').className = 'fund' + (danger ? '' : ' warnish');
+  $('#fund').innerHTML = `
+    <div style="display:flex;align-items:center;gap:18px">${shield(c,false)}
+      <div><div style="font-size:12px;font-weight:700;letter-spacing:2px;color:${c}">${danger?(ev.quarantined?'BEDROHUNG GESTOPPT':'BEDROHUNG GEFUNDEN'):'VERDÄCHTIGE DATEI'}</div>
+      <h2 id="fundtitle" style="margin:4px 0 0;font-size:22px;color:#fff">${danger?'Wisp hat eine gefährliche Datei aufgehalten':'Wisp ist sich bei einer Datei unsicher'}</h2></div></div>
+    <div class="box" style="background:#120C0F;border-color:#2E1A1F"><b style="color:#fff;font-size:15px">${esc(ev.file)}</b>
+      <div style="color:var(--muted);font-size:12px;overflow-wrap:anywhere;margin-top:4px">${esc(ev.path)}</div>
+      <div style="color:#B9A3A7;font-size:12px;margin-top:4px">Erkannt als: ${esc(ev.threat)} · Quelle: ${esc(ev.source)}</div></div>
+    <div><div style="display:flex;justify-content:space-between;font-size:12px"><span class="lbl">EINSCHÄTZUNG</span><b style="color:${c}">${Math.round(ev.score*100)} % GEFÄHRLICH</b></div>
+      <div class="bar" style="margin-top:8px"><i style="width:${Math.round(ev.score*100)}%;background:${c}"></i></div></div>
+    <div><span class="lbl">WARUM?</span><div class="why">${(ev.reasons||[]).map(r=>`<div>${esc(r)}</div>`).join('')}</div></div>
+    <div style="display:flex;gap:10px"><button class="btn" style="flex:1" onclick="evAct('keep')">${ev.quarantined?'IN QUARANTÄNE LASSEN':'IN QUARANTÄNE'}</button><button class="btn red" onclick="evAct('delete')">LÖSCHEN</button></div>
+    <button class="link" onclick="evAct('allow')" style="align-self:flex-start;color:var(--muted)">Trotzdem erlauben und merken (nicht empfohlen)</button>`;
+  $('#modal').classList.add('show');
+  $('#fund').querySelector('.btn').focus();
+}
+async function evAct(a){ await call('event_action', a); $('#modal').classList.remove('show'); showingEvent = false; refresh(); }
+
+// ---------- Aktionen ----------
+async function toggle(k, v){ await call(k === 'run_at_login' ? 'set_run_at_login' : 'set_setting', ...(k === 'run_at_login' ? [v] : [k, v])); refresh(true); }
+async function sigUpdate(){ await call('update_signatures'); refresh(true); }
+async function saveKey(){ const v = $('#keyin').value.trim(); if (!v) return; await call('set_setting', 'abuse_key', v); $('#keyin').value=''; refresh(true); }
+async function startScan(k){ scanKind = k; await call('start_scan', k); refresh(); }
+async function qDelete(id){ if (confirm('Datei endgültig löschen?')) { await call('q_delete', id); refresh(); } }
+async function qRestore(id){ if (confirm('Wirklich wiederherstellen? Die Datei kann wieder Schaden anrichten.')) { await call('q_restore', id); refresh(); } }
+function go(t){ tab = t; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); render(); }
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
+
+function render(){
+  if (!S) return;
+  $('#qbadge').textContent = S.quarantine.length ? `[${S.quarantine.length}]` : '';
+  const on = S.settings.realtime && S.watching;
+  $('#live').className = 'live' + (on ? '' : ' off');
+  $('#livetxt').textContent = on ? 'ECHTZEITSCHUTZ AKTIV' : 'ECHTZEITSCHUTZ AUS';
+  const scrollY = window.scrollY;
+  const u = S.update || {};
+  const banner = u.available ? `<div class="box" style="margin-bottom:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-color:#2B3A1E;background:#0E1509"><b style="color:var(--acc)">UPDATE</b><span style="flex:1">Wisp ${esc(u.latest)} ist da (du hast ${esc(S.version)}).</span>${u.installing?`<span style="color:var(--acc)">Lade … ${u.progress}%</span>`:`<button class="btn" onclick="call('install_update').then(()=>refresh(true))">JETZT AKTUALISIEREN</button>`}</div>` : '';
+  $('#view').innerHTML = banner + {schutz: pageSchutz, scan: pageScan, geraete: pageGeraete, quarantaene: pageQuarantaene, einstellungen: pageEinstellungen}[tab]();
+  window.scrollTo(0, scrollY);
+}
+let lastJson = '';
+async function refresh(force){ try { const n = await call('state'); const j = JSON.stringify(n); S = n; if (force === true || j !== lastJson) { lastJson = j; render(); } checkEvents(); } catch (e) { console.error(e); } }
+
+function boot(){ refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 1000); }
+// In der App (#app) warten wir auf Python; nur im normalen Browser gibt es Demo-Daten.
+const inApp = location.hash.includes('app');
+let started = false;
+function startReal(){ if (started) return; started = true; demo = false; boot(); }
+window.addEventListener('pywebviewready', startReal);
+if (inApp) {
+  $('#view').innerHTML = '<div class="empty" style="padding:80px">Verbinde mit Wisp …</div>';
+  const t = setInterval(() => { if (window.pywebview && window.pywebview.api && window.pywebview.api.state) { clearInterval(t); startReal(); } }, 200);
+  setTimeout(() => { if (!started) $('#view').innerHTML = '<div class="empty bad" style="padding:80px">Keine Verbindung zur Wisp-Engine. Bitte Wisp neu starten und Screenshot vom schwarzen Fenster an Claude schicken.</div>'; }, 15000);
+} else {
+  setTimeout(() => { if (!started) { started = true; demo = true; boot(); } }, 1500);
+}
+</script>
+</body>
+</html>

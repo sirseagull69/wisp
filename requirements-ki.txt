@@ -1,0 +1,5 @@
+# Optional: KI-Modell (EMBER). Siehe README, Schritt 3.
+lightgbm
+numpy
+lief
+git+https://github.com/elastic/ember.git
