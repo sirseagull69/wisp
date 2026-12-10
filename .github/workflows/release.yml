@@ -1,9 +1,11 @@
 name: Release
 
-# Neue Version veröffentlichen:  git tag v0.6.1  &&  git push origin v0.6.1
+# Neue Version veröffentlichen: VERSION in engine/version.py hochzählen und auf main pushen.
+# Gibt es zu der Version noch kein Release, baut GitHub Wisp-Setup.exe und veröffentlicht v<VERSION>.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: ["engine/version.py"]
   workflow_dispatch:
 
 permissions:
@@ -19,13 +21,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Version aus Tag setzen
+      - name: Version lesen
+        id: ver
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $v = "${{ github.ref_name }}".TrimStart("v")
-          if ($v -notmatch '^\d+\.\d+\.\d+') { $v = "0.0.0-dev" }
-          (Get-Content engine/version.py) -replace 'VERSION = ".*"', "VERSION = `"$v`"" | Set-Content engine/version.py
+          $v = (Select-String -Path engine/version.py -Pattern 'VERSION = "(.+)"').Matches[0].Groups[1].Value
           "APPVER=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+          gh release view "v$v" --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { "exists=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append; Write-Host "v$v gibt es schon" }
+          else { "exists=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append }
+          exit 0
 
       - name: Pakete
         run: |
@@ -47,15 +54,17 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyVersion=$env:APPVER" installer\wisp.iss
 
       - name: Release veröffentlichen
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.APPVER }}
+          name: Wisp ${{ env.APPVER }}
+          target_commitish: ${{ github.sha }}
           files: dist/Wisp-Setup.exe
           generate_release_notes: true
 
-      - name: Setup als Artefakt (manueller Lauf)
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+      - name: Setup als Artefakt
         uses: actions/upload-artifact@v4
         with:
-          name: Wisp-Setup
+          name: Wisp-Setup-${{ env.APPVER }}
           path: dist/Wisp-Setup.exe

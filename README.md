@@ -47,10 +47,7 @@ Wisp speichert alles unter `%APPDATA%\Wisp` (Log, Statistik, Quarantäne).
 
 ## Neue Version veröffentlichen
 
-```
-git tag v0.6.1
-git push origin v0.6.1
-```
+In `engine/version.py` die `VERSION` hochzählen (z. B. `0.6.1`) und auf `main` pushen.
 GitHub baut dann automatisch `Wisp.exe` und `Wisp-Setup.exe` (Workflow `.github/workflows/release.yml`) und hängt das Setup ans Release. Alle installierten Wisps finden das Update von selbst.
 
 Lokal ohne GitHub: `Wisp-Setup.bat` baut und installiert direkt, `start.bat` startet aus dem Quellcode.
