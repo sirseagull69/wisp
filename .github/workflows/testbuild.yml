@@ -51,9 +51,18 @@ jobs:
           pyinstaller --noconfirm --clean --windowed --icon wisp.ico --name Wisp
           --add-data "ui;ui" --add-data "signatures.txt;." --add-data "wisp.ico;."
           --add-data "model;model" --add-data "engine/ember/pefile_warnings.txt;engine/ember"
-          --collect-all lightgbm --collect-data signify --collect-submodules oscrypto
+          --collect-all lightgbm --collect-data signify --collect-data mscerts --collect-submodules oscrypto
           --hidden-import sklearn.feature_extraction._hashing_fast
           --hidden-import pystray._win32 wisp.py
+
+      - name: Selbsttest der fertigen exe
+        shell: pwsh
+        run: |
+          Start-Process -FilePath dist\Wisp\Wisp.exe -ArgumentList "--selftest","selftest.txt" -Wait
+          Get-Content selftest.txt
+          Add-Content model/MODEL_INFO.txt "`n--- Selbsttest Wisp.exe ---"
+          Get-Content selftest.txt | Add-Content model/MODEL_INFO.txt
+          if (-not (Select-String -Path selftest.txt -Pattern "Fehler: None" -Quiet)) { throw "KI lädt in der exe nicht" }
 
       - name: Inno Setup installieren
         run: choco install innosetup -y --no-progress

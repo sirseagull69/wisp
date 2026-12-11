@@ -327,7 +327,20 @@ class Tray:
 on_closing_holder = [None]
 
 
+def selftest(out):
+    """Wisp.exe --selftest <datei>: prüft im GitHub-Build, ob die KI in der fertigen exe lädt."""
+    from engine.ai import AI
+    ai = AI()
+    lines = [f"Wisp {VERSION} Selbsttest", f"KI: {ai.name or '-'} | Fehler: {ai.error}"]
+    for f in (r"C:\Windows\System32\notepad.exe", r"C:\Windows\explorer.exe", r"C:\Windows\System32\Windows.Data.Pdf.dll"):
+        lines.append(f"{f}: {ai.score(Path(f))} {ai.last_error or ''}")
+    Path(out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main():
+    if "--selftest" in sys.argv:
+        selftest(sys.argv[sys.argv.index("--selftest") + 1])
+        return
     import webview
     start_hidden = "--tray" in sys.argv
     core = Core()

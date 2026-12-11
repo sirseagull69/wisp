@@ -26,3 +26,4 @@ print("Höchste Scores (sollten niedrig sein):")
 for s, p in scores[:8]:
     print(f"  {s:.3f}  {p}")
 print("Über 0.5:", sum(1 for s, _ in scores if s > 0.5))
+# 1796977617

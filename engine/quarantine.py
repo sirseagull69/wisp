@@ -36,11 +36,13 @@ def put(result: dict) -> dict:
         "score": result.get("score"), "reasons": result.get("reasons", []), "hash": result.get("hash"),
         "size": result.get("size"), "ts": time.time(), "device": os.environ.get("COMPUTERNAME", "Dieser PC"),
     }
-    (_qdir() / f"{qid}.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     try:
         os.remove(src)
-    except Exception:
-        pass
+    except Exception as e:
+        # Keine Rechte (z. B. C:\Windows): Kopie wieder weg, Datei bleibt wo sie ist
+        blob.unlink(missing_ok=True)
+        raise PermissionError(f"Datei konnte nicht verschoben werden (keine Rechte): {src}") from e
+    (_qdir() / f"{qid}.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     return meta
 
 
@@ -57,6 +59,9 @@ def items() -> list:
 def restore(qid: str) -> str:
     meta = json.loads((_qdir() / f"{qid}.json").read_text(encoding="utf-8"))
     dst = Path(meta["original"])
+    if dst.exists() and dst.stat().st_size == meta.get("size"):
+        delete(qid)  # Original ist noch da (wurde nie entfernt) – nur den Eintrag aufräumen
+        return str(dst)
     if dst.exists():
         dst = dst.with_name(dst.stem + "_wiederhergestellt" + dst.suffix)
     dst.parent.mkdir(parents=True, exist_ok=True)

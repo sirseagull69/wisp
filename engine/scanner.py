@@ -24,6 +24,11 @@ BASE = Path(__file__).resolve().parent.parent
 SIG_FILE = BASE / "signatures.txt"
 
 EXEC_EXT = {".exe", ".dll", ".scr", ".com", ".sys", ".cpl", ".msi"}
+# Nur Dateien, die man per Doppelklick startet, können sich per „doppelter Endung“ tarnen.
+# (.lnk nicht: Windows legt unter „Zuletzt verwendet“ selbst Verknüpfungen wie „Foto.png.lnk“ an.
+#  .dll/.sys nicht: Namen wie „Windows.Data.Pdf.dll“ sind normal.)
+CLICK_EXT = {".exe", ".scr", ".com", ".pif", ".bat", ".cmd", ".js", ".jse", ".vbs", ".vbe", ".hta", ".wsf", ".ps1"}
+SYSTEM_DIRS = ("c:\\windows\\", "c:\\program files\\", "c:\\program files (x86)\\", "c:\\programdata\\microsoft\\")
 SCRIPT_EXT = {".js", ".jse", ".vbs", ".vbe", ".ps1", ".bat", ".cmd", ".hta", ".wsf", ".lnk", ".jar"}
 MACRO_EXT = {".docm", ".xlsm", ".pptm", ".dotm"}
 CHECK_EXT = EXEC_EXT | SCRIPT_EXT | MACRO_EXT | {".zip", ".rar", ".7z", ".iso", ".img"}
@@ -225,8 +230,9 @@ class Scanner:
         ext = p.suffix.lower()
         suffixes = [s.lower() for s in p.suffixes]
 
-        if len(suffixes) >= 2 and suffixes[-2] in {".pdf", ".doc", ".docx", ".jpg", ".png", ".txt", ".mp4", ".xlsx"} \
-                and ext in EXEC_EXT | SCRIPT_EXT:
+        in_system = str(p).lower().startswith(SYSTEM_DIRS)
+        if len(suffixes) >= 2 and suffixes[-2] in {".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png", ".txt", ".mp4", ".mp3", ".xlsx", ".zip"} \
+                and ext in CLICK_EXT and not in_system:
             points += 0.75
             reasons.append(f"Doppelte Endung: tarnt ein Programm als {suffixes[-2]}-Datei")
             family = "Tarnung.DoppelteEndung"
@@ -261,11 +267,15 @@ class Scanner:
                     family = "Ransomware.Verdacht"
                     points += 0.3
 
+        signed = False
         if ext in EXEC_EXT and pefile and head[:2] == b"MZ":
-            pts, why, fam = self._pe_checks(p)
+            pts, why, fam, signed = self._pe_checks(p)
             points += pts
             reasons += why
             family = family or fam
+        if signed or in_system:
+            # Signierte Programme bzw. Windows-/Programm-Ordner: Regeln allein reichen nicht für Alarm
+            points = min(points, 0.35)
         return min(points, 1.0), reasons, family
 
     def _pe_checks(self, p: Path):
@@ -274,7 +284,7 @@ class Scanner:
             pe = pefile.PE(str(p), fast_load=True)
             pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
         except Exception:
-            return 0.25, ["Programm-Aufbau ist kaputt oder absichtlich verbogen"], None
+            return 0.25, ["Programm-Aufbau ist kaputt oder absichtlich verbogen"], None, False
 
         packed = 0
         for s in pe.sections:
@@ -316,7 +326,7 @@ class Scanner:
         pe.close()
         if signed:
             # Signierte Installer sind fast immer gepackt – das allein ist kein Verdacht
-            return max(min(pts - 0.2, 0.3), 0.0), why, None if pts < 0.5 else fam
+            return max(min(pts - 0.2, 0.3), 0.0), why, None if pts < 0.5 else fam, True
         pts += 0.05
         why.append("Kein Hersteller hat das Programm unterschrieben")
-        return max(pts, 0.0), why, fam
+        return max(pts, 0.0), why, fam, False
