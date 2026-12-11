@@ -241,7 +241,7 @@ class Scanner:
 
         if len(suffixes) >= 2 and suffixes[-2] in {".pdf", ".doc", ".docx", ".jpg", ".png", ".txt", ".mp4", ".xlsx"} \
                 and ext in EXEC_EXT | SCRIPT_EXT:
-            points += 0.5
+            points += 0.75
             reasons.append(f"Doppelte Endung: tarnt ein Programm als {suffixes[-2]}-Datei")
             family = "Tarnung.DoppelteEndung"
         if "‮" in name:
