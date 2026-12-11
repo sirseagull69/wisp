@@ -216,7 +216,14 @@ class Core:
         def work():
             from . import signatures
             try:
-                n = signatures.update(self.store.data["settings"].get("abuse_key", ""))
+                key = self.store.data["settings"].get("abuse_key", "")
+                n = signatures.update(key)
+                if not signatures.full_done():
+                    self.sig_state = {"running": True, "msg": "Lade Komplettliste (einmalig, kann dauern) …"}
+                    try:
+                        n += signatures.update_full(key)
+                    except Exception as e:
+                        self.store.log(f"Komplettliste nicht geladen: {e}", "warn")
                 self.scanner.load_signatures()
                 self.sig_state = {"running": False, "msg": f"+{n} neue Signaturen"}
                 self.store.log(f"Signatur-Update: +{n} neu, gesamt {len(self.scanner.signatures)}", "info")
@@ -231,7 +238,7 @@ class Core:
         from . import signatures
         while True:
             last = signatures.last_update()
-            if self.store.data["settings"].get("abuse_key") and (not last or time.time() - last > 86400):
+            if self.store.data["settings"].get("abuse_key") and (not last or time.time() - last > 86400 or not signatures.full_done()):
                 self.update_signatures()
             time.sleep(3600)
 

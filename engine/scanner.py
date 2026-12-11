@@ -78,7 +78,7 @@ def entropy(data: bytes) -> float:
 
 class Scanner:
     def __init__(self, use_ai=True):
-        self.signatures = set()
+        self.signatures = ()
         self.load_signatures()
         self.model = None
         self.ai_error = None
@@ -87,15 +87,17 @@ class Scanner:
             self._load_model()
 
     def load_signatures(self):
-        from .signatures import online_file
-        sigs = set()
-        for f in (SIG_FILE, online_file()):
-            if f.exists():
-                for line in f.read_text(encoding="utf-8", errors="ignore").splitlines():
-                    line = line.strip().lower()
-                    if len(line) == 64:
-                        sigs.add(line)
-        self.signatures = sigs
+        from .signatures import online_file, SigSet
+
+        def lines():
+            for f in (SIG_FILE, online_file()):
+                if f.exists():
+                    with open(f, encoding="utf-8", errors="ignore") as fh:
+                        for line in fh:
+                            line = line.strip().lower()
+                            if len(line) == 64:
+                                yield line
+        self.signatures = SigSet(lines())
 
     # ---------- KI-Modell (EMBER2024) ----------
     def _load_model(self):

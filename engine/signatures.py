@@ -1,12 +1,17 @@
 """Signatur-Update: lädt aktuelle Hashes bekannter Schadsoftware von MalwareBazaar (abuse.ch)."""
+import io
 import re
 import time
 import urllib.error
 import urllib.request
+import zipfile
+
+import numpy as np
 
 from .store import data_dir
 
 URL = "https://mb-api.abuse.ch/v2/files/exports/{key}/recent.csv"
+FULL_URL = "https://mb-api.abuse.ch/v2/files/exports/{key}/full.csv.zip"
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 FIND64 = re.compile(r"\b[0-9a-f]{64}\b")
 
@@ -45,8 +50,6 @@ def update(key: str, timeout=30) -> int:
         old = {l.strip() for l in f.read_text(encoding="utf-8").splitlines() if HEX64.match(l.strip())}
     allh = old | new
     # Liste nicht endlos wachsen lassen: höchstens ~500.000 Einträge
-    if len(allh) > 500_000:
-        allh = set(list(allh)[-500_000:])
     f.write_text("\n".join(sorted(allh)), encoding="utf-8")
     (data_dir() / "signatures_online.ts").write_text(str(time.time()))
     return len(new - old)
@@ -58,3 +61,58 @@ def last_update():
         return float(p.read_text())
     except Exception:
         return None
+
+
+def full_done():
+    return (data_dir() / "signatures_full.ts").exists()
+
+
+def update_full(key: str, timeout=300) -> int:
+    """Lädt einmal die komplette MalwareBazaar-Liste (alle Hashes, zip). abuse.ch: höchstens 1x pro Stunde."""
+    key = re.sub(r"[\s\"'<>]", "", key or "")
+    req = urllib.request.Request(FULL_URL.format(key=key), headers={"User-Agent": "Wisp", "Auth-Key": key})
+    tmp = data_dir() / "full_download.zip"
+    with urllib.request.urlopen(req, timeout=timeout) as r, open(tmp, "wb") as out:
+        while True:
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            out.write(chunk)
+    new = set()
+    with zipfile.ZipFile(tmp) as z:
+        for name in z.namelist():
+            with z.open(name) as f:
+                for line in io.TextIOWrapper(f, encoding="utf-8", errors="ignore"):
+                    new.update(FIND64.findall(line.lower()))
+    try:
+        tmp.unlink()
+    except OSError:
+        pass
+    if len(new) < 1000:
+        raise RuntimeError("Komplettliste sah leer aus")
+    f = online_file()
+    old = set()
+    if f.exists():
+        old = {l.strip() for l in f.read_text(encoding="utf-8").splitlines() if HEX64.match(l.strip())}
+    allh = old | new
+    f.write_text("\n".join(sorted(allh)), encoding="utf-8")
+    (data_dir() / "signatures_full.ts").write_text(str(time.time()))
+    (data_dir() / "signatures_online.ts").write_text(str(time.time()))
+    return len(new - old)
+
+
+class SigSet:
+    """Speichersparende Hash-Liste: nur die ersten 64 Bit jedes SHA-256, sortiert (1 Mio. Hashes ≈ 8 MB)."""
+    def __init__(self, hashes=()):
+        arr = np.fromiter((int(h[:16], 16) for h in hashes), dtype=np.uint64)
+        self.arr = np.unique(arr)
+
+    def __len__(self):
+        return int(self.arr.size)
+
+    def __contains__(self, h):
+        if not h or len(h) < 16:
+            return False
+        v = np.uint64(int(h[:16], 16))
+        i = int(np.searchsorted(self.arr, v))
+        return i < self.arr.size and self.arr[i] == v
