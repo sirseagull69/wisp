@@ -63,6 +63,58 @@ tbody tr{cursor:pointer}
 .why div{display:flex;gap:10px;line-height:1.45;margin-top:8px}.why div:before{content:"▸";color:var(--bad)}
 .empty{color:var(--dim);padding:20px;text-align:center}
 a.link{color:var(--acc);background:none;border:0;padding:0;font-size:12px;text-decoration:underline}
+
+/* ---------- Bewegung ---------- */
+body{background:
+  radial-gradient(1200px 600px at 75% -10%,rgba(182,255,92,.07),transparent 60%),
+  radial-gradient(900px 500px at 0% 110%,rgba(92,225,255,.05),transparent 60%),
+  var(--bg);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:linear-gradient(rgba(182,255,92,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(182,255,92,.035) 1px,transparent 1px);
+  background-size:44px 44px;animation:gridmove 30s linear infinite}
+@keyframes gridmove{to{background-position:44px 44px}}
+.app{position:relative;z-index:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#view.enter .row>*,#view.enter .col>*,#view.enter .grid>*,#view.enter>.box{animation:fadeUp .45s cubic-bezier(.2,.8,.2,1) both}
+#view.enter .grid>*:nth-child(2),#view.enter .row>*:nth-child(2){animation-delay:.06s}
+#view.enter .grid>*:nth-child(3),#view.enter .row>*:nth-child(3){animation-delay:.12s}
+#view.enter .grid>*:nth-child(4){animation-delay:.18s}
+#view.enter .grid>*:nth-child(5){animation-delay:.24s}
+#view.enter .grid>*:nth-child(6){animation-delay:.3s}
+.dot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35;box-shadow:0 0 2px currentColor}}
+.shield{animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.06);filter:drop-shadow(0 0 26px rgba(182,255,92,.75))}}
+.blip i{position:relative}
+.blip i:after{content:"";position:absolute;inset:-6px;border:1px solid currentColor;color:var(--acc);animation:ping 2.2s ease-out infinite}
+.blip.bad i:after{color:var(--bad)}
+@keyframes ping{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:scale(2.2)}}
+.radar.scanning .sweep{animation-duration:1.4s}
+.radar .scanline{position:absolute;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent);box-shadow:0 0 14px var(--acc);animation:scanline 2.4s ease-in-out infinite;opacity:.7}
+@keyframes scanline{0%,100%{top:12%}50%{top:86%}}
+.bar i{position:relative;overflow:hidden;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar.live i:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shimmer 1.3s linear infinite}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.btn{transition:transform .15s,box-shadow .2s,filter .2s}
+.btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 24px -8px rgba(182,255,92,.6)}
+.btn.red:not(:disabled):hover{box-shadow:0 8px 24px -8px rgba(255,77,94,.7)}
+.btn.ghost:not(:disabled):hover,.btn.redghost:not(:disabled):hover{box-shadow:none;border-color:var(--acc);color:#fff}
+.btn:not(:disabled):active{transform:translateY(0) scale(.97)}
+.box,.mod,.type{transition:border-color .25s,background .25s,transform .25s}
+.box:hover,.mod:hover{border-color:#2A3647}
+.type:hover{transform:translateY(-3px);border-color:#3A4A2A}
+nav button{position:relative;transition:color .2s}
+nav button:not(.on):after{content:"";position:absolute;left:14px;right:14px;bottom:6px;height:2px;background:var(--acc);transform:scaleX(0);transition:transform .25s}
+nav button:not(.on):hover{color:#fff}nav button:not(.on):hover:after{transform:scaleX(1)}
+.sw{transition:background .25s}.sw span{transition:transform .25s}
+.stat .n{text-shadow:0 0 18px currentColor}
+.big-pct{text-shadow:0 0 30px rgba(182,255,92,.35)}
+.threat{animation:alarm 2.4s ease-in-out infinite}
+@keyframes alarm{50%{box-shadow:0 0 0 1px rgba(255,77,94,.35),0 0 30px -6px rgba(255,77,94,.45)}}
+#view.enter .log div{animation:fadeUp .35s both}
+.modal.show{animation:fadeIn .2s both}.modal.show .fund{animation:pop .35s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes fadeIn{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.9) translateY(10px)}}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -91,7 +143,7 @@ a.link{color:var(--acc);background:none;border:0;padding:0;font-size:12px;text-d
 <script>
 // ---------- Verbindung zu Python (oder Demo im Browser) ----------
 let demo = true;
-let api = null, S = null, tab = 'schutz', scanKind = 'schnell', qSel = 0, showingEvent = false;
+let lastTab = null, api = null, S = null, tab = 'schutz', scanKind = 'schnell', qSel = 0, showingEvent = false;
 
 const DEMO = {
   state: () => ({
@@ -123,17 +175,17 @@ function pageSchutz(){
   const status = S.quarantine.length ? 'BEDROHUNG IN QUARANTÄNE' : protectedAll ? 'DU BIST GESCHÜTZT' : 'SCHUTZ TEILWEISE AUS';
   return `<div class="row">
   <section class="col" style="flex:1 1 400px;align-items:center">
-    <div class="radar">
+    <div class="radar ${sc.running?'scanning':''}">
       <div class="r" style="inset:0"></div><div class="r" style="inset:18%"></div><div class="r" style="inset:34%;border:2px solid #2E4423"></div>
-      <div class="sweep"></div>
-      <div style="position:absolute;left:calc(50% - 32px);top:calc(50% - 37px)">${shield(protectedAll?'#B6FF5C':'#FFB547', true)}</div>
+      <div class="sweep"></div>${sc.running?'<div class="scanline"></div>':''}
+      <div class="shield" style="position:absolute;left:calc(50% - 32px);top:calc(50% - 37px)">${shield(protectedAll?'#B6FF5C':'#FFB547', true)}</div>
       <div class="blip" style="left:14%;top:22%"><i></i>${esc(S.device.name.toUpperCase())}</div>
       ${q ? `<div class="blip bad" style="left:20%;top:74%;font-weight:700"><i style="background:var(--bad)"></i>BLOCKIERT</div>` : ''}
       <div class="blip" style="left:62%;top:64%;color:var(--muted)"><i style="background:none;border:1px solid var(--muted)"></i>DOWNLOADS</div>
     </div>
     <div class="box" style="width:100%;max-width:420px">
       ${sc.running ? `<div style="display:flex;justify-content:space-between"><span class="lbl">SCANNE · ${esc(sc.kind.toUpperCase())}</span><b style="color:var(--acc)">${pct(sc)} %</b></div>
-        <div class="bar" style="margin:10px 0"><i style="width:${pct(sc)}%"></i></div><div class="ell" style="color:var(--dim);font-size:11px">${esc(sc.current||sc.phase)}</div>`
+        <div class="bar live" style="margin:10px 0"><i style="width:${pct(sc)}%"></i></div><div class="ell" style="color:var(--dim);font-size:11px">${esc(sc.current||sc.phase)}</div>`
       : `<div style="display:flex;justify-content:space-between"><span class="lbl">LETZTER SCAN</span><span>${esc(st.last_scan_txt)}</span></div>`}
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
@@ -196,10 +248,10 @@ function pageScan(){
     <div class="box col" style="flex:1 1 420px;padding:22px;gap:16px">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px">
         <div><span class="lbl">${sc.running?'LÄUFT · '+esc(sc.kind.toUpperCase())+(sc.total?'':' · '+esc(sc.phase)):sc.phase==='fertig'?'FERTIG':'BEREIT'}</span>
-        <div style="font-size:54px;font-weight:800;color:#fff;line-height:1;margin-top:6px">${sc.running||sc.phase==='fertig'?pct(sc):0} %</div></div>
+        <div class="big-pct" style="font-size:54px;font-weight:800;color:#fff;line-height:1;margin-top:6px">${sc.running||sc.phase==='fertig'?pct(sc):0} %</div></div>
         <span style="color:var(--muted)">${sc.running?num(sc.done)+' / '+num(sc.total):''}</span>
       </div>
-      <div class="bar" style="height:10px"><i style="width:${sc.running||sc.phase==='fertig'?pct(sc):0}%"></i></div>
+      <div class="bar ${sc.running?'live':''}" style="height:10px"><i style="width:${sc.running||sc.phase==='fertig'?pct(sc):0}%"></i></div>
       <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
         <div class="box stat"><div class="n">${num(sc.done)}</div><div class="t">GEPRÜFT</div></div>
         <div class="box stat"><div class="n bad">${sc.threats||0}</div><div class="t">FUNDE</div></div>
@@ -391,10 +443,24 @@ function render(){
   $('#live').className = 'live' + (on ? '' : ' off');
   $('#livetxt').textContent = on ? 'ECHTZEITSCHUTZ AKTIV' : 'ECHTZEITSCHUTZ AUS';
   const scrollY = window.scrollY;
+  const view = $('#view');
+  view.classList.toggle('enter', tab !== lastTab); lastTab = tab;
   const u = S.update || {};
   const banner = u.available ? `<div class="box" style="margin-bottom:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-color:#2B3A1E;background:#0E1509"><b style="color:var(--acc)">UPDATE</b><span style="flex:1">Wisp ${esc(u.latest)} ist da (du hast ${esc(S.version)}).</span>${u.installing?`<span style="color:var(--acc)">Lade … ${u.progress}%</span>`:`<button class="btn" onclick="call('install_update').then(()=>refresh(true))">JETZT AKTUALISIEREN</button>`}</div>` : '';
   $('#view').innerHTML = banner + {schutz: pageSchutz, scan: pageScan, geraete: pageGeraete, quarantaene: pageQuarantaene, einstellungen: pageEinstellungen}[tab]();
   window.scrollTo(0, scrollY);
+  if (view.classList.contains('enter')) countUp(view);
+}
+function countUp(root){
+  root.querySelectorAll('.stat .n').forEach(el => {
+    const txt = el.textContent.trim(), m = txt.match(/^([\d.]+)(.*)$/);
+    if (!m) return;
+    const target = parseInt(m[1].replace(/\./g,''), 10); if (!target) return;
+    const t0 = performance.now(), dur = 700;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = Math.round(target * e).toLocaleString('de-DE') + m[2]; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
 }
 let lastJson = '';
 async function refresh(force){ try { const n = await call('state'); const j = JSON.stringify(n); S = n; if (force === true || j !== lastJson) { lastJson = j; render(); } checkEvents(); } catch (e) { console.error(e); } }
