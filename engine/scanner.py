@@ -71,9 +71,15 @@ def sha256(path, chunk=1 << 20):
 def entropy(data: bytes) -> float:
     if not data:
         return 0.0
-    counts = [data.count(bytes([i])) for i in range(256)]
-    n = len(data)
-    return -sum(c / n * math.log2(c / n) for c in counts if c)
+    try:
+        import numpy as np
+        c = np.bincount(np.frombuffer(data, dtype=np.uint8), minlength=256)
+        pr = c[c > 0] / len(data)
+        return float(-(pr * np.log2(pr)).sum())
+    except ImportError:
+        counts = [data.count(bytes([i])) for i in range(256)]
+        n = len(data)
+        return -sum(c / n * math.log2(c / n) for c in counts if c)
 
 
 class Scanner:
@@ -260,22 +266,23 @@ class Scanner:
         except Exception:
             head = b""
 
-        for pat, why in SUSPICIOUS_STRINGS:
-            if re.search(pat, head, re.I):
-                points += 0.18
-                reasons.append(why)
-                if b"webhooks" in pat or b"leveldb" in pat or b"Login Data" in pat:
-                    family = family or "Stealer.Verdacht"
-                if b"vssadmin" in pat:
-                    family = "Ransomware.Verdacht"
-                    points += 0.3
-
         signed = False
         if ext in EXEC_EXT and pefile and head[:2] == b"MZ":
             pts, why, fam, signed = self._pe_checks(p)
             points += pts
             reasons += why
             family = family or fam
+        if not (signed and in_system):
+            for pat, why in SUSPICIOUS_STRINGS:
+                if re.search(pat, head, re.I):
+                    points += 0.18
+                    reasons.append(why)
+                    if b"webhooks" in pat or b"leveldb" in pat or b"Login Data" in pat:
+                        family = family or "Stealer.Verdacht"
+                    if b"vssadmin" in pat:
+                        family = "Ransomware.Verdacht"
+                        points += 0.3
+
         if signed or in_system:
             # Signierte Programme bzw. Windows-/Programm-Ordner: Regeln allein reichen nicht für Alarm
             points = min(points, 0.35)
