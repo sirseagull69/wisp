@@ -147,11 +147,12 @@ class Scanner:
         if p.suffix.lower() == ".zip" and depth == 0:
             return self._scan_zip(p, res)
 
-        score, reasons, family = self._heuristics(p)
+        score, reasons, family, trusted = self._heuristics(p)
         res["engine"].append("heuristik")
 
         ext = p.suffix.lower()
-        if ext in EXEC_EXT and self.model:
+        if ext in EXEC_EXT and self.model and not trusted:
+            # signierte Programme im Windows-/Programme-Ordner: KI sparen (Hauptgrund für langsame Vollscans)
             ai = self.ai.score(p)
             if ai is not None:
                 res["engine"].append("ki")
@@ -278,7 +279,7 @@ class Scanner:
         if signed or in_system:
             # Signierte Programme bzw. Windows-/Programm-Ordner: Regeln allein reichen nicht für Alarm
             points = min(points, 0.35)
-        return min(points, 1.0), reasons, family
+        return min(points, 1.0), reasons, family, bool(signed and in_system)
 
     def _pe_checks(self, p: Path):
         pts, why, fam = 0.0, [], None
