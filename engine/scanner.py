@@ -67,9 +67,7 @@ def sha256(path, chunk=1 << 20):
 def entropy(data: bytes) -> float:
     if not data:
         return 0.0
-    counts = [0] * 256
-    for b in data:
-        counts[b] += 1
+    counts = [data.count(bytes([i])) for i in range(256)]
     n = len(data)
     return -sum(c / n * math.log2(c / n) for c in counts if c)
 
@@ -263,7 +261,7 @@ class Scanner:
 
         try:
             with open(p, "rb") as f:
-                head = f.read(4 * 1024 * 1024)
+                head = f.read(2 * 1024 * 1024)
         except Exception:
             head = b""
 
@@ -287,14 +285,15 @@ class Scanner:
     def _pe_checks(self, p: Path):
         pts, why, fam = 0.0, [], None
         try:
-            pe = pefile.PE(str(p), fast_load=False)
+            pe = pefile.PE(str(p), fast_load=True)
+            pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
         except Exception:
             return 0.25, ["Programm-Aufbau ist kaputt oder absichtlich verbogen"], None
 
         packed = 0
         for s in pe.sections:
             nm = s.Name.rstrip(b"\x00").decode(errors="ignore")
-            ent = s.get_entropy()
+            ent = entropy(s.get_data()[: 2 * 1024 * 1024])
             if ent > 7.2 and s.SizeOfRawData > 4096:
                 packed += 1
             if nm.upper().startswith(("UPX", ".ASPACK", ".THEMIDA", ".VMP")):

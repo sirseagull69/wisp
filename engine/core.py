@@ -3,7 +3,9 @@ import os
 import platform
 import string
 import sys
+import json
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import time
 from pathlib import Path
 
@@ -125,21 +127,59 @@ class Core:
         threading.Thread(target=self._scan_worker, args=(kind, folder), daemon=True).start()
         return True
 
+    # ---------- Scan-Cache: unveränderte saubere Dateien nicht nochmal prüfen ----------
+    def _load_cache(self):
+        from .store import data_dir
+        self._cache_path = data_dir() / "scan_cache.json"
+        try:
+            return json.loads(self._cache_path.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+
+    def _save_cache(self, cache):
+        try:
+            if len(cache) > 300_000:
+                cache = dict(list(cache.items())[-300_000:])
+            self._cache_path.write_text(json.dumps(cache), encoding="utf-8")
+        except Exception:
+            pass
+
     def _scan_worker(self, kind, folder):
         st = self.scan_state
         files = self.targets(kind, folder)
         st["total"] = len(files)
         st["phase"] = "Prüfe"
-        for p in files:
+        cache = self._load_cache()
+        sig_count = len(self.scanner.signatures)
+        lock = threading.Lock()
+
+        def one(p):
             if self._stop.is_set():
-                break
+                return
+            try:
+                stt = p.stat()
+                key = f"{p}|{stt.st_size}|{int(stt.st_mtime)}"
+            except OSError:
+                key = None
             st["current"] = str(p)
-            r = self.check(p, "scan")
-            st["done"] += 1
-            if r["verdict"] in ("gefährlich", "verdächtig"):
-                st["threats"] += 1
-            st["stream"].insert(0, {"r": {"sauber": "OK"}.get(r["verdict"], r["verdict"].upper()), "p": str(p)})
-            del st["stream"][9:]
+            if key and cache.get(key) == sig_count:   # schon geprüft, sauber, keine neuen Signaturen
+                verdict = "sauber"
+                self.store.count_file(False)
+            else:
+                r = self.check(p, "scan")
+                verdict = r["verdict"]
+                if key and verdict in ("sauber", "erlaubt"):
+                    cache[key] = sig_count
+            with lock:
+                st["done"] += 1
+                if verdict in ("gefährlich", "verdächtig"):
+                    st["threats"] += 1
+                st["stream"].insert(0, {"r": {"sauber": "OK"}.get(verdict, verdict.upper()), "p": str(p)})
+                del st["stream"][9:]
+
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            list(ex.map(one, files))
+        self._save_cache(cache)
         dur = time.time() - st["started"]
         result = "abgebrochen" if self._stop.is_set() else (f"{st['threats']} Funde" if st["threats"] else "sauber")
         self.store.data["scans"].insert(0, {"ts": time.time(), "kind": kind, "dur": round(dur), "files": st["done"],
