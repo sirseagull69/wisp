@@ -204,3 +204,4 @@
 ---
 engine/ember/features.py und pefile_warnings.txt stammen aus EMBER2024
 (https://github.com/FutureComputing4AI/EMBER2024) und stehen unter der obigen Apache-2.0-Lizenz.
+Änderung durch Wisp: in AuthenticodeSignature wird signed_data.certificates in eine Liste umgewandelt (Kompatibilität mit signify 0.8).
