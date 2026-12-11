@@ -8,6 +8,11 @@ on:
     paths: ["engine/version.py"]
   workflow_dispatch:
 
+# Releases nacheinander bauen, damit immer die neueste Version als "latest" gilt
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -85,6 +90,7 @@ jobs:
           files: dist/Wisp-Setup.exe
           body_path: model/MODEL_INFO.txt
           generate_release_notes: true
+          make_latest: "true"
 
       - name: Setup als Artefakt
         uses: actions/upload-artifact@v4
