@@ -33,6 +33,7 @@ class Core:
         self.on_event = None      # wird von wisp.py gesetzt (Windows-Benachrichtigung)
         self.on_scan_done = None  # Benachrichtigung „Scan fertig“
         self.sig_state = {"running": False, "msg": ""}
+        self._full_try = 0
         self.autostart_now = []
         from .behavior import BehaviorGuard
         self.behavior = BehaviorGuard(self)
@@ -218,14 +219,17 @@ class Core:
             try:
                 key = self.store.data["settings"].get("abuse_key", "")
                 n = signatures.update(key)
-                if not signatures.full_done():
+                full_err = ""
+                if not signatures.full_done() and time.time() - self._full_try > 3600:
+                    self._full_try = time.time()
                     self.sig_state = {"running": True, "msg": "Lade Komplettliste (einmalig, kann dauern) …"}
                     try:
                         n += signatures.update_full(key)
                     except Exception as e:
+                        full_err = f" · Komplettliste fehlgeschlagen: {e}"
                         self.store.log(f"Komplettliste nicht geladen: {e}", "warn")
                 self.scanner.load_signatures()
-                self.sig_state = {"running": False, "msg": f"+{n} neue Signaturen"}
+                self.sig_state = {"running": False, "msg": f"+{n} neue Signaturen{full_err}"}
                 self.store.log(f"Signatur-Update: +{n} neu, gesamt {len(self.scanner.signatures)}", "info")
             except Exception as e:
                 self.sig_state = {"running": False, "msg": f"Update fehlgeschlagen: {e}"}
