@@ -79,6 +79,7 @@ class Api:
             "exclude_dirs": s["exclude_dirs"],
             "allow": [{**a, "date": _ago(a["ts"])} for a in reversed(s["allow"])],
             "has_key": bool(s.get("abuse_key")),
+            "dismissed": s.get("dismissed", []),
             "version": VERSION,
             "update": {**UPDATE, "checked_txt": _ago(UPDATE["checked"])},
             "sig": {**c.sig_state, "last": _ago(signatures.last_update())},
@@ -264,6 +265,29 @@ class Api:
             s["exclude_dirs"] = [x for x in s["exclude_dirs"] if x != d]
         self._core.store.save()
         return True
+
+    def clear_log(self):
+        self._core.store.data["log"] = []
+        self._core.store.save()
+        return True
+
+    def dismiss_threat(self, qid):
+        s = self._core.store.data["settings"]
+        s.setdefault("dismissed", [])
+        if qid not in s["dismissed"]:
+            s["dismissed"].append(qid)
+        self._core.store.save()
+        return True
+
+    def q_delete_all(self):
+        n = 0
+        for m in quarantine.items():
+            quarantine.delete(m["id"])
+            n += 1
+        self._core.store.data["stats"]["deleted"] += n
+        self._core.store.log(f"Quarantäne geleert ({n} Dateien)", "info")
+        self._core.store.save()
+        return n
 
     def reset_stats(self):
         d = self._core.store.data
