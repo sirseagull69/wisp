@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Wisp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:JBM;src:local("JetBrains Mono"),local("Cascadia Mono"),local("Consolas")}
-:root{--bg:#07090C;--panel:#0C1015;--line:#1A2028;--text:#D7DEE8;--muted:#8C97A8;--dim:#5E6878;--acc:#B6FF5C;--bad:#FF4D5E;--warn:#FFB547}
+:root{--bg:#030405;--panel:rgba(10,14,8,.88);--line:rgba(198,255,61,.18);--text:#D9E2D0;--muted:#8FA08A;--dim:#4E5A49;--acc:#C6FF3D;--bad:#FF3DCB;--warn:#FFB23D;--ai:#3DF0FF;--cut:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace;font-size:13px}
 button{font-family:inherit;cursor:pointer}
@@ -62,7 +64,7 @@ tbody tr{cursor:pointer}
 .fund.warnish{border-color:#4A3410;border-top-color:var(--warn)}
 .why div{display:flex;gap:10px;line-height:1.45;margin-top:8px}.why div:before{content:"▸";color:var(--bad)}
 .empty{color:var(--dim);padding:20px;text-align:center}
-a.link{color:var(--acc);background:none;border:0;padding:0;font-size:12px;text-decoration:underline}
+.link{color:var(--acc);background:none;border:0;padding:0;font:12px "JetBrains Mono",monospace;text-decoration:underline;cursor:pointer}
 
 /* ---------- Bewegung ---------- */
 body{background:
@@ -114,6 +116,65 @@ nav button:not(.on):hover{color:#fff}nav button:not(.on):hover:after{transform:s
 #view.enter .log div{animation:fadeUp .35s both}
 .modal.show{animation:fadeIn .2s both}.modal.show .fund{animation:pop .35s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes fadeIn{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.9) translateY(10px)}}
+
+/* ================= NEON-HUD ================= */
+.disp{font-family:"Chakra Petch","JetBrains Mono",sans-serif}
+body{background:#030405}
+body:before{opacity:1;background-image:linear-gradient(rgba(198,255,61,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(198,255,61,.05) 1px,transparent 1px);background-size:32px 32px;animation:none}
+body:after{content:"";position:fixed;left:0;right:0;top:0;height:100%;pointer-events:none;z-index:0;background:linear-gradient(transparent,rgba(198,255,61,.05) 50%,transparent);animation:hudscan 6s linear infinite}
+@keyframes hudscan{from{transform:translateY(-100%)}to{transform:translateY(100%)}}
+header{border:1px solid rgba(198,255,61,.25);background:rgba(198,255,61,.04);padding:12px 18px;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.brand b{font-family:"Chakra Petch",sans-serif;font-size:24px;letter-spacing:6px;animation:glitch 4s infinite}
+.tag{border:0;color:var(--bad);padding:0}
+@keyframes glitch{0%,92%,100%{transform:none;text-shadow:2px 0 #FF3DCB,-2px 0 #3DF0FF}94%{transform:translateX(3px);text-shadow:-3px 0 #FF3DCB,3px 0 #3DF0FF}96%{transform:translateX(-2px)}}
+nav button.on{clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.live{border:0;background:none;padding:8px 0}
+.live .dot{border-radius:0;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+h1{font-family:"Chakra Petch",sans-serif;letter-spacing:2px}
+.lbl{letter-spacing:2px}
+.box{clip-path:var(--cut)}
+.box.flat{clip-path:none}
+.stat .n{font-family:"Chakra Petch",sans-serif;font-size:28px}
+.stat .n.ai{color:var(--ai)}
+.btn{clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);font-weight:700;letter-spacing:2px}
+.btn.ghost{border-color:rgba(198,255,61,.4)}
+.btn.redghost{border-color:var(--bad);color:#FF9BE4;background:rgba(255,61,203,.07)}
+.mod{background:var(--panel);border-left:3px solid var(--acc)}
+.mod.ai{border-left-color:var(--ai)}
+.mod.off{border-left-color:var(--dim)}
+.sw{border:1px solid var(--dim);background:transparent}.sw span{background:var(--dim)}
+.sw.on{border-color:var(--acc);background:var(--acc)}.sw.on span{background:var(--bg)}
+.eq{display:flex;gap:2px;align-items:flex-end;height:20px;margin-right:4px}.eq i{width:3px;height:100%;background:var(--acc);transform-origin:bottom;animation:eqb .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}.mod.ai .eq i{background:var(--ai)}.mod.off .eq i{animation:none;transform:scaleY(.3);background:var(--dim)}
+@keyframes eqb{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.log{background:#050704}
+.cursor{color:var(--acc);animation:blink 1s steps(2) infinite}
+.gauge{position:relative;width:300px;height:300px;max-width:100%}
+.gauge .r1{position:absolute;inset:0;border-radius:50%;border:2px dashed rgba(198,255,61,.3);animation:spin 30s linear infinite}
+.gauge .r2{position:absolute;inset:18px;border-radius:50%;-webkit-mask:radial-gradient(circle,transparent 58%,#000 59%);mask:radial-gradient(circle,transparent 58%,#000 59%)}
+.gauge .r3{position:absolute;inset:40px;border-radius:50%;border:1px solid rgba(255,61,203,.55);border-top-color:transparent;border-bottom-color:transparent;animation:spin 3s linear infinite}
+.gauge .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.gauge .num{font-family:"Chakra Petch",sans-serif;font-size:76px;font-weight:700;color:#fff;line-height:1;text-shadow:0 0 24px rgba(198,255,61,.6)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.segs{display:grid;gap:3px}.segs span{height:12px;background:rgba(255,255,255,.07)}
+.threat{background:rgba(24,6,18,.9);border-color:rgba(255,61,203,.45);clip-path:var(--cut);animation:alarm 2.6s ease-in-out infinite}
+@keyframes alarm{50%{box-shadow:0 0 0 1px rgba(255,61,203,.45),0 0 36px -6px rgba(255,61,203,.55)}}
+.type{clip-path:var(--cut);background:var(--panel)}
+.type .k{font-size:11px;color:var(--dim);letter-spacing:2px}.type.on .k{color:var(--acc)}
+.type b{font-family:"Chakra Petch",sans-serif;font-size:20px;letter-spacing:1px}
+table th{letter-spacing:2px;font-size:10px}
+.fund{border:1px solid var(--bad);border-top:0;padding:0;background:#08030A;position:relative;overflow:hidden;animation:alarm 2.2s ease-in-out infinite}
+.fund:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,61,203,.05) 0 1px,transparent 1px 4px);pointer-events:none}
+.fund .bar-top{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--bad);color:#08030A;font-size:12px;font-weight:700;letter-spacing:2px}
+.fund.warnish .bar-top{background:var(--warn)}
+.fund .inner{position:relative;padding:24px 28px;display:flex;flex-direction:column;gap:18px}
+.why div:before{content:none}
+.why .nr{color:var(--bad);flex:none}
+.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.levels button{min-height:44px;border:1px solid rgba(198,255,61,.2);background:transparent;color:var(--muted);font:700 11px "JetBrains Mono",monospace;letter-spacing:1px}
+.levels button.on{border-color:var(--acc);background:rgba(198,255,61,.12);color:var(--acc)}
+
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -121,8 +182,8 @@ nav button:not(.on):hover{color:#fff}nav button:not(.on):hover:after{transform:s
 <div class="app">
   <header>
     <div class="brand">
-      <svg width="28" height="32" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1 L22 5 V13 C22 20 17.5 24.5 12 27 C6.5 24.5 2 20 2 13 V5 Z" fill="none" stroke="#B6FF5C" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="#B6FF5C"/></svg>
-      <b>WISP</b><span class="tag">KI-ANTIVIRUS</span>
+      <svg width="28" height="32" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1 L22 5 V13 C22 20 17.5 24.5 12 27 C6.5 24.5 2 20 2 13 V5 Z" fill="none" stroke="#C6FF3D" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="#C6FF3D"/></svg>
+      <b>WISP</b><span class="tag" id="vtag">// KI-DEFENSE</span>
     </div>
     <nav id="nav">
       <button data-tab="schutz" class="on">SCHUTZ</button>
@@ -166,22 +227,25 @@ const mb = (b) => b > 1e6 ? (b/1e6).toFixed(1).replace('.',',')+' MB' : Math.rou
 const num = (n) => (n||0).toLocaleString('de-DE');
 const sw = (key, on) => `<button class="sw ${on?'on':''}" aria-pressed="${on}" aria-label="${key}" onclick="toggle('${key}',${!on})"><span></span></button>`;
 const shield = (c, check) => `<svg width="64" height="74" viewBox="0 0 24 28" aria-hidden="true" style="filter:drop-shadow(0 0 14px ${c}88)"><path d="M12 1 L22 5 V13 C22 20 17.5 24.5 12 27 C6.5 24.5 2 20 2 13 V5 Z" fill="#0B0F0A" stroke="${c}" stroke-width="1.6"/>${check?'<path d="M7.5 13.5 L10.8 16.8 L16.5 10.5" fill="none" stroke="'+c+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M12 8 V15" stroke="'+c+'" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.5" fill="'+c+'"/>'}</svg>`;
-const logBox = (n) => `<div class="box log"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="lbl">VERLAUF</span>${S.log.length?`<button class="link" style="color:var(--muted)" onclick="if(confirm('Verlauf leeren?')) call('clear_log').then(()=>refresh(true))">leeren</button>`:''}</div>${S.log.slice(0,n).map(l=>`<div><span class="t">${l.t}</span><span class="${l.kind} ell">${esc(l.text)}</span></div>`).join('') || '<div class="empty">Noch nichts passiert.</div>'}</div>`;
+const logBox = (n) => `<div class="box log"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="lbl">TERMINAL</span>${S.log.length?`<button class="link" style="color:var(--muted)" onclick="if(confirm('Verlauf leeren?')) call('clear_log').then(()=>refresh(true))">leeren</button>`:''}</div>${S.log.slice(0,n).map(l=>`<div><span class="t">${l.t}</span><span class="${l.kind} ell">${esc(l.text)}</span></div>`).join('') || '<div class="empty">Noch nichts passiert.</div>'}<div class="cursor">█</div></div>`;
 
 // ---------- Seiten ----------
 function pageSchutz(){
   const s = S.settings, st = S.stats, sc = S.scan, q = S.quarantine.find(m => !(S.dismissed||[]).includes(m.id));
   const protectedAll = s.realtime && s.autostart_watch;
-  const status = S.quarantine.length ? 'BEDROHUNG IN QUARANTÄNE' : protectedAll ? 'DU BIST GESCHÜTZT' : 'SCHUTZ TEILWEISE AUS';
+  const activeN = S.quarantine.filter(m => !(S.dismissed||[]).includes(m.id)).length;
+  const status = activeN ? 'BEDROHUNG IN QUARANTÄNE' : protectedAll ? 'DU BIST GESCHÜTZT' : 'SCHUTZ TEILWEISE AUS';
   return `<div class="row">
   <section class="col" style="flex:1 1 400px;align-items:center">
-    <div class="radar ${sc.running?'scanning':''}">
-      <div class="r" style="inset:0"></div><div class="r" style="inset:18%"></div><div class="r" style="inset:34%;border:2px solid #2E4423"></div>
-      <div class="sweep"></div>${sc.running?'<div class="scanline"></div>':''}
-      <div class="shield" style="position:absolute;left:calc(50% - 32px);top:calc(50% - 37px)">${shield(protectedAll?'#B6FF5C':'#FFB547', true)}</div>
-      <div class="blip" style="left:14%;top:22%"><i></i>${esc(S.device.name.toUpperCase())}</div>
-      ${q ? `<div class="blip bad" style="left:20%;top:74%;font-weight:700"><i style="background:var(--bad)"></i>BLOCKIERT</div>` : ''}
-      <div class="blip" style="left:62%;top:64%;color:var(--muted)"><i style="background:none;border:1px solid var(--muted)"></i>DOWNLOADS</div>
+    <div class="box" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;padding:28px 20px;position:relative">
+      <span class="lbl" style="position:absolute;top:14px;left:18px">BEDROHUNGSLAGE</span>
+      <div class="gauge" style="margin-top:14px">
+        <div class="r1"></div>
+        <div class="r2" style="background:conic-gradient(${activeN?'var(--bad)':'var(--acc)'} 0deg ${sc.running?Math.round(pct(sc)*3.6):300}deg, rgba(198,255,61,.08) 0deg 360deg)"></div>
+        <div class="r3"></div>
+        <div class="c"><span class="num" style="${activeN?'color:var(--bad);text-shadow:0 0 24px rgba(255,61,203,.6)':''}">${sc.running?pct(sc)+'%':activeN}</span><span class="lbl" style="color:${activeN?'var(--bad)':'var(--acc)'}">${sc.running?'SCAN LÄUFT':'AKTIVE BEDROHUNGEN'}</span></div>
+      </div>
+      <h2 class="disp" style="margin:0;font-size:30px;letter-spacing:2px;color:#fff">${activeN?'BEDROHUNG EINGESPERRT':protectedAll?'SYSTEM GESICHERT':'SCHUTZ TEILWEISE AUS'}</h2>
     </div>
     <div class="box" style="width:100%;max-width:420px">
       ${sc.running ? `<div style="display:flex;justify-content:space-between"><span class="lbl">SCANNE · ${esc(sc.kind.toUpperCase())}</span><b style="color:var(--acc)">${pct(sc)} %</b></div>
@@ -196,12 +260,12 @@ function pageSchutz(){
   <section class="col" style="flex:1 1 420px">
     <div><h1>${status}</h1><div class="sub">Engine: ${esc(S.engine)}${S.signatures?' · '+num(S.signatures)+' Signaturen':''}</div></div>
     <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-      <div class="mod"><div style="flex:1"><b>ECHTZEITSCHUTZ</b><small>${S.watching?'Download-Wache läuft':'aus'}</small></div>${sw('realtime',s.realtime)}</div>
-      <div class="mod"><div style="flex:1"><b>AUTOSTART-WACHE</b><small>meldet neue Einträge</small></div>${sw('autostart_watch',s.autostart_watch)}</div>
-      <div class="mod"><div style="flex:1"><b>AUTO-QUARANTÄNE</b><small>Funde sofort einsperren</small></div>${sw('auto_quarantine',s.auto_quarantine)}</div>
-      <div class="mod"><div style="flex:1"><b>KI-MODELL</b><small>${S.ai_ok?'EMBER aktiv':'nicht installiert'}</small></div>${sw('ai',s.ai)}</div>
-      <div class="mod"><div style="flex:1"><b>MIT WINDOWS STARTEN</b><small>läuft unten im Tray</small></div>${sw('run_at_login',S.run_at_login)}</div>
-      <div class="mod"><div style="flex:1"><b>SIGNATUREN</b><small class="${S.has_key?'':'warn'}">${S.has_key?num(S.signatures)+' · '+esc(S.sig.running?'lädt …':'Update '+S.sig.last):'Key fehlt – siehe SCAN'}</small></div><button class="btn ghost" style="min-height:30px;padding:0 10px;font-size:11px" onclick="sigUpdate()" ${S.sig.running?'disabled':''}>UPDATE</button></div>
+      <div class="mod ${s.realtime?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>ECHTZEITSCHUTZ</b><small>${S.watching?'Download-Wache läuft':'aus'}</small></div>${sw('realtime',s.realtime)}</div>
+      <div class="mod ${s.autostart_watch?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>AUTOSTART-WACHE</b><small>meldet neue Einträge</small></div>${sw('autostart_watch',s.autostart_watch)}</div>
+      <div class="mod ${s.auto_quarantine?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>AUTO-QUARANTÄNE</b><small>Funde sofort einsperren</small></div>${sw('auto_quarantine',s.auto_quarantine)}</div>
+      <div class="mod ai ${s.ai&&S.ai_ok?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>KI-MODELL</b><small>${S.ai_ok?'EMBER aktiv':'nicht installiert'}</small></div>${sw('ai',s.ai)}</div>
+      <div class="mod ${S.run_at_login?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>MIT WINDOWS STARTEN</b><small>läuft unten im Tray</small></div>${sw('run_at_login',S.run_at_login)}</div>
+      <div class="mod ${S.has_key?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>SIGNATUREN</b><small class="${S.has_key?'':'warn'}">${S.has_key?num(S.signatures)+' · '+esc(S.sig.running?'lädt …':'Update '+S.sig.last):'Key fehlt – siehe SCAN'}</small></div><button class="btn ghost" style="min-height:30px;padding:0 10px;font-size:11px" onclick="sigUpdate()" ${S.sig.running?'disabled':''}>UPDATE</button></div>
     </div>
     ${q ? `<div class="threat">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><b class="bad" style="letter-spacing:1px">▲ BEDROHUNG BLOCKIERT · ${esc(q.date)}</b><span style="display:flex;gap:10px;align-items:center"><span style="background:var(--bad);color:var(--bg);font-weight:700;padding:2px 8px;font-size:12px">SCORE ${Number(q.score).toFixed(2)}</span><button aria-label="Meldung ausblenden" title="Meldung ausblenden" onclick="call('dismiss_threat','${q.id}').then(()=>refresh(true))" style="background:none;border:0;color:#FF8A95;font-size:18px;line-height:1;cursor:pointer;min-width:28px;min-height:28px">×</button></span></div>
@@ -235,6 +299,7 @@ function weekChart(h){
   return `<div class="chart" style="height:${h+30}px">${S.days.map(d=>`<div>${num(d.files)}<i style="height:${Math.round(d.files/max*h)}px;${d.threats?'background:var(--bad)':''}"></i></div>`).join('')}</div>
     <div style="display:flex;gap:12px">${S.days.map(d=>`<span style="flex:1;text-align:center;font-size:11px;color:var(--muted)">${d.d}</span>`).join('')}</div>`;
 }
+const segs = (score, n=20) => { const k = Math.round(score*n); return `<div class="segs" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${Array.from({length:n},(_,i)=>`<span style="${i<k?'background:'+(i>n*.7?'var(--bad)':i>n*.45?'var(--warn)':'var(--acc)'):''}"></span>`).join('')}</div>`; };
 const pct = (sc) => sc.total ? Math.floor(sc.done / sc.total * 100) : 0;
 
 function pageScan(){
@@ -242,7 +307,7 @@ function pageScan(){
   const el = sc.started ? Math.round(Date.now()/1000 - sc.started) : 0;
   return `<div class="col" style="gap:22px">
   <div class="col"><span class="lbl">SCAN-ART WÄHLEN</span>
-    <div class="grid types">${types.map(([k,n,d])=>`<button class="type ${scanKind===k?'on':''}" onclick="scanKind='${k}';render()"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
+    <div class="grid types">${types.map(([k,n,d],i)=>`<button class="type ${scanKind===k?'on':''}" onclick="scanKind='${k}';render()"><span class="k">0${i+1}</span><b>${n.replace('SCAN','')}</b><small>${d}</small></button>`).join('')}</div>
   </div>
   <div class="row">
     <div class="box col" style="flex:1 1 420px;padding:22px;gap:16px">
@@ -350,6 +415,7 @@ function pageQuarantaene(){
     ${sel ? `<aside class="threat" style="flex:1 1 340px;padding:20px;gap:10px">
       <span class="lbl bad">AUSGEWÄHLT</span><b style="color:#fff;font-size:16px;overflow-wrap:anywhere">${esc(sel.file)}</b>
       <span style="color:#B9A3A7;font-size:12px">${esc(sel.threat)} · Score ${Number(sel.score).toFixed(2)}</span>
+      <div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px"><span>RISIKO</span><b class="bad">${Math.round(sel.score*100)} %</b></div>${segs(sel.score)}</div>
       <span class="lbl" style="margin-top:6px">WARUM VERDÄCHTIG?</span>
       <div class="why">${(sel.reasons||[]).map(r=>`<div>${esc(r)}</div>`).join('')}</div>
       <div style="border-top:1px solid #2E1A1F;padding-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12px">
@@ -382,7 +448,7 @@ function pageEinstellungen(){
   <div class="row">
     <div class="box col" style="flex:1 1 420px;gap:12px">
       <div style="display:flex;justify-content:space-between"><span class="lbl">EMPFINDLICHKEIT</span><b style="color:var(--acc)">${lvl} · ${t.toFixed(2)}</b></div>
-      <input type="range" min="0.5" max="0.9" step="0.05" value="${t}" aria-label="Empfindlichkeit" style="width:100%;accent-color:#B6FF5C" onchange="setThr(this.value)">
+      <div class="levels">${[['SEHR STRENG',.5],['STRENG',.6],['NORMAL',.7],['LOCKER',.8],['SEHR LOCKER',.9]].map(([n,v])=>`<button class="${Math.abs(t-v)<.026?'on':''}" onclick="setThr(${v})">${n}</button>`).join('')}</div>
       <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>STRENG · mehr Alarme</span><span>LOCKER · weniger Fehlalarme</span></div>
       <div style="color:var(--dim);font-size:12px">Ab diesem Score gilt eine Datei als gefährlich und wird eingesperrt. Etwas darunter meldet Wisp sie als „verdächtig“.</div>
     </div>
@@ -409,20 +475,22 @@ async function checkEvents(){
   if (showingEvent || !S || !S.events) return;
   const ev = await call('next_event'); if (!ev) return;
   showingEvent = true;
-  const danger = ev.verdict === 'gefährlich', c = danger ? '#FF4D5E' : '#FFB547';
+  const danger = ev.verdict === 'gefährlich', c = danger ? '#FF3DCB' : '#FFB23D';
   $('#fund').className = 'fund' + (danger ? '' : ' warnish');
   $('#fund').innerHTML = `
-    <div style="display:flex;align-items:center;gap:18px">${shield(c,false)}
-      <div><div style="font-size:12px;font-weight:700;letter-spacing:2px;color:${c}">${danger?(ev.quarantined?'BEDROHUNG GESTOPPT':'BEDROHUNG GEFUNDEN'):'VERDÄCHTIGE DATEI'}</div>
-      <h2 id="fundtitle" style="margin:4px 0 0;font-size:22px;color:#fff">${danger?'Wisp hat eine gefährliche Datei aufgehalten':'Wisp ist sich bei einer Datei unsicher'}</h2></div></div>
-    <div class="box" style="background:#120C0F;border-color:#2E1A1F"><b style="color:#fff;font-size:15px">${esc(ev.file)}</b>
-      <div style="color:var(--muted);font-size:12px;overflow-wrap:anywhere;margin-top:4px">${esc(ev.path)}</div>
-      <div style="color:#B9A3A7;font-size:12px;margin-top:4px">Erkannt als: ${esc(ev.threat)} · Quelle: ${esc(ev.source)}</div></div>
-    <div><div style="display:flex;justify-content:space-between;font-size:12px"><span class="lbl">EINSCHÄTZUNG</span><b style="color:${c}">${Math.round(ev.score*100)} % GEFÄHRLICH</b></div>
-      <div class="bar" style="margin-top:8px"><i style="width:${Math.round(ev.score*100)}%;background:${c}"></i></div></div>
-    <div><span class="lbl">WARUM?</span><div class="why">${(ev.reasons||[]).map(r=>`<div>${esc(r)}</div>`).join('')}</div></div>
-    <div style="display:flex;gap:10px"><button class="btn" style="flex:1" onclick="evAct('keep')">${ev.quarantined?'IN QUARANTÄNE LASSEN':'IN QUARANTÄNE'}</button><button class="btn red" onclick="evAct('delete')">LÖSCHEN</button></div>
-    <button class="link" onclick="evAct('allow')" style="align-self:flex-start;color:var(--muted)">Trotzdem erlauben und merken (nicht empfohlen)</button>`;
+    <div class="bar-top"><span>▲ ALARM // ${ev.source==='download'?'DOWNLOAD-WACHE':ev.source==='autostart'?'AUTOSTART-WACHE':'WISP'}</span><span class="cursor" style="color:#08030A">● LIVE</span></div>
+    <div class="inner">
+      <div style="display:flex;align-items:center;gap:18px">${shield(c,false)}
+        <div><div style="font-size:11px;font-weight:700;letter-spacing:3px;color:${c}">${danger?(ev.quarantined?'BEDROHUNG GESTOPPT':'BEDROHUNG GEFUNDEN'):'VERDÄCHTIGE DATEI'}</div>
+        <h2 id="fundtitle" class="disp" style="margin:6px 0 0;font-size:24px;color:#fff;line-height:1.15;animation:glitch 3s infinite">${danger?'Gefährliche Datei abgefangen':'Wisp ist sich unsicher'}</h2></div></div>
+      <div style="padding:14px 16px;background:rgba(255,61,203,.06);border:1px solid rgba(255,61,203,.3)"><b style="color:#fff;font-size:15px">${esc(ev.file)}</b>
+        <div style="color:#9C8095;font-size:11px;overflow-wrap:anywhere;margin-top:4px">${esc(ev.path)}</div>
+        <div style="font-size:11px;margin-top:6px">Erkannt als <span style="color:${c}">${esc(ev.threat)}</span>${ev.ai!=null?` · KI ${Math.round(ev.ai*100)} %`:''}</div></div>
+      <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:8px"><span class="lbl">RISIKO</span><b style="color:${c}">${Math.round(ev.score*100)} %</b></div>${segs(ev.score,25)}</div>
+      <div><span class="lbl">WARUM?</span><div class="why">${(ev.reasons||[]).map((r,i)=>`<div><span class="nr">0${i+1}</span><span>${esc(r)}</span></div>`).join('')}</div></div>
+      <div style="display:flex;gap:10px"><button class="btn" style="flex:1" onclick="evAct('keep')">${ev.quarantined?'IN QUARANTÄNE LASSEN':'IN QUARANTÄNE'}</button><button class="btn red" onclick="evAct('delete')">LÖSCHEN</button></div>
+      <button class="link" onclick="evAct('allow')" style="align-self:flex-start;color:#6B5566">Trotzdem erlauben und merken (nicht empfohlen)</button>
+    </div>`;
   $('#modal').classList.add('show');
   $('#fund').querySelector('.btn').focus();
 }
@@ -440,6 +508,7 @@ document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dat
 
 function render(){
   if (!S) return;
+  $('#vtag').textContent = '// KI-DEFENSE v' + (S.version||'');
   $('#qbadge').textContent = S.quarantine.length ? `[${S.quarantine.length}]` : '';
   const on = S.settings.realtime && S.watching;
   $('#live').className = 'live' + (on ? '' : ' off');
