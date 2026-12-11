@@ -302,7 +302,7 @@ class Scanner:
         packed = 0
         for s in pe.sections:
             nm = s.Name.rstrip(b"\x00").decode(errors="ignore")
-            ent = entropy(s.get_data()[: 2 * 1024 * 1024])
+            ent = entropy(s.get_data(length=min(s.SizeOfRawData, 2 * 1024 * 1024)))
             if ent > 7.2 and s.SizeOfRawData > 4096:
                 packed += 1
             if nm.upper().startswith(("UPX", ".ASPACK", ".THEMIDA", ".VMP")):
