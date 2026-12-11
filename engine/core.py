@@ -63,7 +63,10 @@ class Core:
         return self.store.data["settings"]["watch_dirs"] or default_watch_dirs()
 
     def check(self, path, source="scan") -> dict:
-        res = self.scanner.scan(path)
+        return self.finish(self.scanner.scan(path), source)
+
+    def finish(self, res, source="scan") -> dict:
+        """Ergebnis einer Prüfung verarbeiten: Ausnahmen, Statistik, Quarantäne, Meldungen."""
         if res.get("hash") and res["hash"] in self.allowed_hashes():
             res["verdict"] = "erlaubt"
             self.store.count_file(False)
@@ -173,34 +176,72 @@ class Core:
         sig_count = len(self.scanner.signatures)
         lock = threading.Lock()
 
-        def one(p):
-            if self._stop.is_set():
-                return
-            try:
-                stt = p.stat()
-                key = f"{p}|{stt.st_size}|{int(stt.st_mtime)}"
-            except OSError:
-                key = None
-            st["current"] = str(p)
-            cached = cache.get(key) if key else None
-            # schon geprüft & sauber: nur den gemerkten Fingerabdruck gegen die (evtl. neuen) Signaturen halten
-            if isinstance(cached, str) and len(cached) == 64 and cached not in self.scanner.signatures:
-                verdict = "sauber"
-                self.store.count_file(False)
-            else:
-                r = self.check(p, "scan")
-                verdict = r["verdict"]
-                if key and verdict in ("sauber", "erlaubt") and len(r.get("hash") or "") == 64:
-                    cache[key] = r["hash"]
+        def record(p, verdict):
             with lock:
                 st["done"] += 1
                 if verdict in ("gefährlich", "verdächtig"):
                     st["threats"] += 1
                 st["stream"].insert(0, {"r": {"sauber": "OK"}.get(verdict, verdict.upper()), "p": str(p)})
                 del st["stream"][9:]
+                if st["done"] % 500 == 0:
+                    self._save_cache(dict(cache))
 
-        with ThreadPoolExecutor(max_workers=4) as ex:
-            list(ex.map(one, files))
+        def remember(key, r):
+            if key and r["verdict"] in ("sauber", "erlaubt") and len(r.get("hash") or "") == 64:
+                cache[key] = r["hash"]
+
+        # 1) Cache: unveränderte, sauber geprüfte Dateien nur gegen neue Signaturen halten
+        todo = []
+        for p in files:
+            if self._stop.is_set():
+                break
+            try:
+                stt = p.stat()
+                key = f"{p}|{stt.st_size}|{int(stt.st_mtime)}"
+            except OSError:
+                key = None
+            cached = cache.get(key) if key else None
+            if isinstance(cached, str) and len(cached) == 64 and cached not in self.scanner.signatures:
+                self.store.count_file(False)
+                record(p, "sauber")
+            else:
+                todo.append((p, key))
+
+        # 2) Rest prüfen – bei vielen Dateien auf mehrere Prozessorkerne verteilt
+        def threaded(items):
+            def one(item):
+                p, key = item
+                if self._stop.is_set():
+                    return
+                st["current"] = str(p)
+                r = self.check(p, "scan")
+                remember(key, r)
+                record(p, r["verdict"])
+            with ThreadPoolExecutor(max_workers=4) as ex:
+                list(ex.map(one, items))
+
+        rest = todo
+        if len(todo) > 60 and self.scanner.model is not None:
+            try:
+                from . import pool as wpool
+                st["cores"] = wpool.workers()
+                with wpool.make(self.scanner.threshold) as ex:
+                    batch = wpool.workers() * 6
+                    i = 0
+                    while i < len(todo) and not self._stop.is_set():
+                        chunk = todo[i:i + batch]
+                        for (p, key), r in zip(chunk, ex.map(wpool._scan, [str(p) for p, _ in chunk])):
+                            st["current"] = str(p)
+                            r = self.finish(r, "scan")
+                            remember(key, r)
+                            record(p, r["verdict"])
+                        i += len(chunk)
+                    rest = []
+            except Exception as e:
+                self.store.log(f"Mehrkern-Prüfung nicht möglich, prüfe normal weiter: {e}", "warn")
+                rest = todo[st["done"] - (len(files) - len(todo)):] if st["done"] >= len(files) - len(todo) else todo
+        if rest and not self._stop.is_set():
+            threaded(rest)
         self._save_cache(cache)
         dur = time.time() - st["started"]
         result = "abgebrochen" if self._stop.is_set() else (f"{st['threats']} Funde" if st["threats"] else "sauber")

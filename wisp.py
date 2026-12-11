@@ -434,4 +434,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import multiprocessing
+    multiprocessing.freeze_support()   # Pflicht für Mehrkern-Prüfung in der fertigen exe
     main()
