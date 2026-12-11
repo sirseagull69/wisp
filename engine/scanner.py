@@ -28,6 +28,8 @@ EXEC_EXT = {".exe", ".dll", ".scr", ".com", ".sys", ".cpl", ".msi"}
 # (.lnk nicht: Windows legt unter „Zuletzt verwendet“ selbst Verknüpfungen wie „Foto.png.lnk“ an.
 #  .dll/.sys nicht: Namen wie „Windows.Data.Pdf.dll“ sind normal.)
 CLICK_EXT = {".exe", ".scr", ".com", ".pif", ".bat", ".cmd", ".js", ".jse", ".vbs", ".vbe", ".hta", ".wsf", ".ps1"}
+# Orte, an denen neue Schadsoftware typischerweise landet (vom Benutzer beschreibbar)
+USER_DIRS = ("c:\\users\\", "c:\\programdata\\", "c:\\temp\\", "c:\\tmp\\")
 SYSTEM_DIRS = ("c:\\windows\\", "c:\\program files\\", "c:\\program files (x86)\\", "c:\\programdata\\microsoft\\")
 SCRIPT_EXT = {".js", ".jse", ".vbs", ".vbe", ".ps1", ".bat", ".cmd", ".hta", ".wsf", ".lnk", ".jar"}
 MACRO_EXT = {".docm", ".xlsm", ".pptm", ".dotm"}
@@ -289,7 +291,10 @@ class Scanner:
         if signed or in_system:
             # Signierte Programme bzw. Windows-/Programm-Ordner: Regeln allein reichen nicht für Alarm
             points = min(points, 0.35)
-        return min(points, 1.0), reasons, family, bool(signed and in_system)
+        # KI sparen: signiert und nicht in Benutzer-/Temp-Ordnern (dort kommt Neues meist an)
+        low = str(p).lower()
+        trusted = signed and (in_system or not low.startswith(USER_DIRS))
+        return min(points, 1.0), reasons, family, bool(trusted)
 
     def _pe_checks(self, p: Path):
         pts, why, fam = 0.0, [], None
