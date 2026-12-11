@@ -171,6 +171,9 @@ class Scanner:
                 score = max(0.65 * ai + 0.35 * score, score if ai >= 0.3 else score * 0.7)
                 if ai >= 0.9:
                     score = max(score, ai)
+                elif str(p).lower().startswith(SYSTEM_DIRS):
+                    # Programme-/Windows-Ordner (nur mit Admin-Rechten beschreibbar): unsichere KI-Treffer nicht melden
+                    score = min(score, self.threshold - 0.25)
 
         res["score"] = round(min(score, 1.0), 2)
         res["reasons"] = reasons[:5]
