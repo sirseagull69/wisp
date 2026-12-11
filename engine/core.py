@@ -109,7 +109,14 @@ class Core:
             return [Path(folder)]
         else:  # voll
             if sys.platform == "win32":
-                roots = [Path(f"{d}:\\") for d in string.ascii_uppercase if Path(f"{d}:\\").exists()]
+                import ctypes
+                roots = []
+                for d in string.ascii_uppercase:
+                    try:   # nur eingebaute Laufwerke (3), keine Netzlaufwerke/USB-Sticks/CD
+                        if ctypes.windll.kernel32.GetDriveTypeW(f"{d}:\\") == 3:
+                            roots.append(Path(f"{d}:\\"))
+                    except Exception:
+                        pass
             else:
                 roots = [Path.home()]
         files = []
@@ -123,6 +130,9 @@ class Core:
                     p = Path(dp) / fn
                     if self.scanner.wants(p):
                         files.append(p)
+                if self.scan_state.get("running"):
+                    self.scan_state["phase"] = f"Dateien suchen … {len(files):,}".replace(",", ".")
+                    self.scan_state["current"] = dp
                 if self._stop.is_set():
                     return files
         return files
@@ -158,6 +168,7 @@ class Core:
         files = self.targets(kind, folder)
         st["total"] = len(files)
         st["phase"] = "Prüfe"
+        st["check_started"] = time.time()
         cache = self._load_cache()
         sig_count = len(self.scanner.signatures)
         lock = threading.Lock()

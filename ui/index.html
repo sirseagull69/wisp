@@ -219,10 +219,12 @@ function pageSchutz(){
 function pageScan(){
   const sc = S.scan, run = sc.running, done = sc.phase === 'fertig';
   const el = sc.started ? Math.max(1, ((sc.ended || Date.now()/1000) - sc.started)) : 0;
-  const rate = el && sc.done ? sc.done / el : 0;
+  const cs = sc.check_started ? Math.max(1, (sc.ended || Date.now()/1000) - sc.check_started) : 0;
+  const rate = cs && sc.done ? sc.done / cs : 0;
   if (run) { speedHist.push(Math.round(rate)); if (speedHist.length > 24) speedHist.shift(); }
   const maxR = Math.max(1, ...speedHist);
-  const rest = run && rate && sc.total ? mmss((sc.total - sc.done) / rate) : '–';
+  const restS = run && rate && sc.total && cs > 15 && sc.done > 30 ? (sc.total - sc.done) / rate : 0;
+  const rest = !restS ? '…' : restS > 5400 ? '>1,5 h' : mmss(restS);
   const types = [['schnell','SCHNELL','Downloads · Desktop · Temp · Autostart','~1 min'],['voll','VOLL','alle Laufwerke, jede Datei','länger'],['ordner','ORDNER','einen Ordner gezielt prüfen','variabel'],['datei','DATEI','eine Datei auswählen & prüfen','< 1 s']];
   const p = run || done ? pct(sc) : 0;
   const lbl = run ? 'LÄUFT // '+esc((sc.kind||'').toUpperCase())+' · '+esc(S.device.name.toUpperCase()) : done ? 'FERTIG // '+esc((sc.kind||'').toUpperCase()) : 'BEREIT';
@@ -245,7 +247,7 @@ function pageScan(){
           <div style="display:flex;gap:10px;font-size:12px"><span style="width:18px;color:var(--acc)">✓</span><span style="flex:1;color:#fff">Heuristik</span><span style="color:var(--muted)">Regeln aktiv</span></div>
           <div style="display:flex;gap:10px;font-size:12px"><span style="width:18px;color:${S.ai_ok?'var(--ai)':'var(--dim)'}">${S.ai_ok?'◉':'○'}</span><span style="flex:1;color:#fff">KI · EMBER2024</span><span style="color:var(--muted)">${S.ai_ok?'geladen':'aus'}</span></div>
         </div>
-        <div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px"><span>TEMPO · DATEIEN/S</span><span style="color:var(--ai)">${run?Math.round(rate)+'/s':'–'}</span></div>
+        <div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px"><span>TEMPO · DATEIEN/S</span><span style="color:var(--ai)">${run&&cs?(rate<10?rate.toFixed(1).replace('.',','):Math.round(rate))+'/s':'–'}</span></div>
           <div aria-hidden="true" style="display:flex;gap:3px;align-items:flex-end;height:36px">${(speedHist.length?speedHist:Array(24).fill(0)).map(v=>`<span style="flex:1;height:${Math.max(4,Math.round(v/maxR*100))}%;background:linear-gradient(var(--ai),rgba(61,240,255,.15))"></span>`).join('')}</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">${run?`<button class="b ghostpink sm" onclick="call('stop_scan')">ABBRECHEN</button>`:`<button class="b" onclick="startScan(scanKind)">&gt; ${btnTxt}</button>`}</div>
       </div>
