@@ -11,8 +11,8 @@ import numpy as np
 from .store import data_dir
 
 URL = "https://mb-api.abuse.ch/v2/files/exports/{key}/recent.csv"
-FULL_URLS = ["https://mb-api.abuse.ch/v2/files/exports/{key}/full.csv.zip",
-             "https://mb-api.abuse.ch/v2/files/exports/{key}/sha256_full.txt.zip",
+FULL_URLS = ["https://mb-api.abuse.ch/v2/files/exports/{key}/sha256_full.txt.zip",
+             "https://mb-api.abuse.ch/v2/files/exports/{key}/full.csv.zip",
              "https://mb-api.abuse.ch/v2/files/exports/{key}/full.zip"]
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 FIND64 = re.compile(r"\b[0-9a-f]{64}\b")
@@ -69,20 +69,58 @@ def full_done():
     return (data_dir() / "signatures_full.ts").exists()
 
 
+def _download_resume(url, key, path, timeout, tries=40):
+    """Lädt eine große Datei und macht nach Verbindungsabbrüchen dort weiter, wo sie aufgehört hat."""
+    import http.client
+    if path.exists():
+        path.unlink()
+    total = None
+    for _ in range(tries):
+        have = path.stat().st_size if path.exists() else 0
+        if total is not None and have >= total:
+            return
+        h = {"User-Agent": "Wisp", "Auth-Key": key}
+        if have:
+            h["Range"] = f"bytes={have}-"
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+                if have and r.status != 206:      # Server kann kein Weiterladen -> von vorn
+                    have = 0
+                    path.unlink()
+                cr = r.headers.get("Content-Range")
+                if cr and "/" in cr and cr.rsplit("/", 1)[1].isdigit():
+                    total = int(cr.rsplit("/", 1)[1])
+                elif r.headers.get("Content-Length") and not have:
+                    total = int(r.headers["Content-Length"])
+                with open(path, "ab") as out:
+                    while True:
+                        try:
+                            chunk = r.read(1 << 16)
+                        except http.client.IncompleteRead as e:
+                            out.write(e.partial)
+                            raise
+                        if not chunk:
+                            break
+                        out.write(chunk)
+            if total is None or path.stat().st_size >= total:
+                return
+        except urllib.error.HTTPError as e:
+            if e.code == 416:     # schon komplett
+                return
+            raise
+        except (http.client.IncompleteRead, ConnectionError, TimeoutError, OSError):
+            time.sleep(2)
+    raise RuntimeError(f"Download bricht immer wieder ab ({path.stat().st_size if path.exists() else 0} Bytes)")
+
+
 def update_full(key: str, timeout=300) -> int:
     """Lädt einmal die komplette MalwareBazaar-Liste (alle Hashes, zip). abuse.ch: höchstens 1x pro Stunde."""
     key = re.sub(r"[\s\"'<>]", "", key or "")
     tmp = data_dir() / "full_download.zip"
     errors = []
     for url in FULL_URLS:
-        req = urllib.request.Request(url.format(key=key), headers={"User-Agent": "Wisp", "Auth-Key": key})
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r, open(tmp, "wb") as out:
-                while True:
-                    chunk = r.read(1 << 20)
-                    if not chunk:
-                        break
-                    out.write(chunk)
+            _download_resume(url.format(key=key), key, tmp, timeout)
             if zipfile.is_zipfile(tmp):
                 break
             errors.append(url.rsplit("/", 1)[1] + ": keine zip")
