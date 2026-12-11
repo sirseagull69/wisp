@@ -6,4 +6,4 @@ Pillow>=10
 lightgbm>=4.5
 numpy
 scikit-learn>=1.5
-signify>=0.7.1
+signify==0.8.1
