@@ -16,6 +16,7 @@ def data_dir() -> Path:
 DEFAULT = {
     "settings": {
         "realtime": True,          # Echtzeitschutz (Download-Wache)
+        "behavior": True,          # Verhaltens-Wächter (Köder-Dateien, gefährliche Befehle)
         "autostart_watch": True,   # Autostart-Wache
         "ai": True,                # KI-Modell nutzen, wenn vorhanden
         "auto_quarantine": True,   # Funde direkt einsperren

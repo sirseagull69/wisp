@@ -80,6 +80,7 @@ class Api:
             "allow": [{**a, "date": _ago(a["ts"])} for a in reversed(s["allow"])],
             "has_key": bool(s.get("abuse_key")),
             "dismissed": s.get("dismissed", []),
+            "behavior": {"running": c.behavior.running, "canaries": len(c.behavior.canaries), **c.behavior.stats},
             "version": VERSION,
             "update": {**UPDATE, "checked_txt": _ago(UPDATE["checked"])},
             "sig": {**c.sig_state, "last": _ago(signatures.last_update())},
@@ -171,6 +172,12 @@ class Api:
         self._core.store.save()
         if key == "realtime":
             self._core.start_watch() if value else self._core.stop_watch()
+        if key == "behavior":
+            if value:
+                self._core.behavior.start()
+            else:
+                self._core.behavior.stop()
+                self._core.behavior.remove_canaries()
         if key == "abuse_key":
             self._core.store.log("abuse.ch-Key gespeichert", "info")
             self._core.update_signatures()
@@ -378,6 +385,8 @@ def main():
     start_hidden = "--tray" in sys.argv
     core = Core()
     core.start_watch()
+    if core.store.data["settings"].get("behavior", True):
+        core.behavior.start()
     threading.Thread(target=core.autostart_loop, daemon=True).start()
     threading.Thread(target=core.signature_loop, daemon=True).start()
     if getattr(sys, "frozen", False):

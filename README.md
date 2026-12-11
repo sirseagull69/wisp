@@ -7,6 +7,7 @@ Wisp prüft Dateien in drei Stufen:
 3. **KI-Modell (optional):** EMBER/LightGBM für Windows-Programme
 
 Funktionen:
+- **Verhaltens-Wächter:** versteckte Köder-Dateien in Dokumente/Desktop/Bilder/Downloads; fasst ein Programm sie an, wird es gestoppt (Ransomware). Erkennt außerdem gefährliche Befehle (Schattenkopien löschen, versteckte PowerShell, Code direkt aus dem Netz) und Massen-Umbenennungen
 - **Download-Wache:** prüft neue Dateien in Downloads und Desktop sofort (Ordner einstellbar)
 - **Zip-Prüfung:** schaut in Zip-Dateien rein und erkennt passwortgeschützte Zips mit Programmen
 - **Ausnahmen:** erlaubte Dateien merkt sich Wisp (per SHA-256), ganze Ordner lassen sich auslassen

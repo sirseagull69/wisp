@@ -34,6 +34,8 @@ class Core:
         self.on_scan_done = None  # Benachrichtigung „Scan fertig“
         self.sig_state = {"running": False, "msg": ""}
         self.autostart_now = []
+        from .behavior import BehaviorGuard
+        self.behavior = BehaviorGuard(self)
         self.scan_state = {"running": False}
         self._stop = threading.Event()
         self._observer = None

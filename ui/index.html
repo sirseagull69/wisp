@@ -208,14 +208,14 @@ let lastTab = null, api = null, S = null, tab = 'schutz', scanKind = 'schnell', 
 
 const DEMO = {
   state: () => ({
-    settings:{realtime:true,autostart_watch:true,ai:true,auto_quarantine:true,threshold:.7},
+    settings:{realtime:true,behavior:true,autostart_watch:true,ai:true,auto_quarantine:true,threshold:.7},
     stats:{files_checked:1284,threats_total:7,last_scan_txt:'10.12. 16:18',clean_days:0,today:1284,deleted:14,restored:2},
     engine:'Signaturen + Heuristik',ai_ok:false,ai_error:'Kein KI-Modell installiert',signatures:0,
     log:[{t:'16:14',text:'download obs-studio-setup.exe → sauber',kind:'ok'},{t:'14:52',text:'free_vbucks_gen.exe → BLOCKIERT (Dropper.Verdacht), Quarantäne',kind:'bad'},{t:'11:30',text:'autostart +Discord → sauber',kind:'ok'}],
     scan:{running:false},scans:[{when:'10.12. 09:02',kind:'voll',dur:708,files:48210,result:'sauber',device:'GAMING-PC'}],
     events:0,quarantine:[{id:'a',file:'free_vbucks_gen.exe',threat:'Dropper.Verdacht',score:.94,device:'GAMING-PC',date:'10.12. 14:52',original:'C:\\Users\\Nils\\Downloads\\free_vbucks_gen.exe',size:4400000,hash:'9f2c…',reasons:['Code ist absichtlich unlesbar gemacht','will sich in den Autostart eintragen']}],
     q_bytes:4400000,days:[{d:'FR',files:920,threats:0},{d:'SA',files:1410,threats:0},{d:'SO',files:760,threats:0},{d:'MO',files:1880,threats:1},{d:'DI',files:1120,threats:0},{d:'MI',files:640,threats:0},{d:'DO',files:1284,threats:1}],
-    device:{name:'GAMING-PC',os:'Windows 11'},watching:true,run_at_login:true,sig:{running:false,msg:'',last:'10.12. 16:02'},has_key:false,version:'0.6.0',update:{available:false,checked_txt:'10.12. 20:10',error:null},exclude_dirs:[],allow:[{hash:'ab',file:'mein_tool.exe',date:'09.12. 20:11'}],autostart_count:3,autostart:[{name:'Discord',where:'Registry (HKCU)'},{name:'Steam',where:'Registry (HKCU)'},{name:'SecurityHealth',where:'Registry (HKLM)'}],watch_dirs:['C:\\Users\\Nils\\Downloads']}),
+    device:{name:'GAMING-PC',os:'Windows 11'},watching:true,run_at_login:true,sig:{running:false,msg:'',last:'10.12. 16:02'},has_key:false,version:'0.8.1',behavior:{running:true,canaries:12,processes_checked:214,blocked:0},update:{available:false,checked_txt:'10.12. 20:10',error:null},exclude_dirs:[],allow:[{hash:'ab',file:'mein_tool.exe',date:'09.12. 20:11'}],autostart_count:3,autostart:[{name:'Discord',where:'Registry (HKCU)'},{name:'Steam',where:'Registry (HKCU)'},{name:'SecurityHealth',where:'Registry (HKLM)'}],watch_dirs:['C:\\Users\\Nils\\Downloads']}),
   next_event:()=>null,event_action:()=>true,start_scan:()=>true,stop_scan:()=>true,set_setting:()=>true,q_restore:()=>'',q_delete:()=>true,set_run_at_login:()=>true,update_signatures:()=>true,add_dir:()=>true,remove_dir:()=>true,remove_allow:()=>true,set_threshold:()=>true,check_update:()=>false,install_update:()=>false,finding_action:()=>true,reset_stats:()=>true,clear_log:()=>true,dismiss_threat:()=>true,q_delete_all:()=>0
 };
 const call = async (fn, ...a) => demo ? DEMO[fn](...a) : await window.pywebview.api[fn](...a);
@@ -262,6 +262,7 @@ function pageSchutz(){
     <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <div class="mod ${s.realtime?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>ECHTZEITSCHUTZ</b><small>${S.watching?'Download-Wache läuft':'aus'}</small></div>${sw('realtime',s.realtime)}</div>
       <div class="mod ${s.autostart_watch?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>AUTOSTART-WACHE</b><small>meldet neue Einträge</small></div>${sw('autostart_watch',s.autostart_watch)}</div>
+      <div class="mod ${s.behavior!==false&&S.behavior&&S.behavior.running?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>VERHALTENS-WÄCHTER</b><small>${S.behavior&&S.behavior.running?S.behavior.canaries+' Köder · '+num(S.behavior.processes_checked)+' Prozesse geprüft':'aus'}</small></div>${sw('behavior',s.behavior!==false)}</div>
       <div class="mod ${s.auto_quarantine?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>AUTO-QUARANTÄNE</b><small>Funde sofort einsperren</small></div>${sw('auto_quarantine',s.auto_quarantine)}</div>
       <div class="mod ai ${s.ai&&S.ai_ok?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>KI-MODELL</b><small>${S.ai_ok?'EMBER aktiv':'nicht installiert'}</small></div>${sw('ai',s.ai)}</div>
       <div class="mod ${S.run_at_login?'':'off'}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div style="flex:1"><b>MIT WINDOWS STARTEN</b><small>läuft unten im Tray</small></div>${sw('run_at_login',S.run_at_login)}</div>
