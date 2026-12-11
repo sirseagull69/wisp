@@ -265,6 +265,15 @@ class Api:
         self._core.store.save()
         return True
 
+    def reset_stats(self):
+        d = self._core.store.data
+        d["stats"].update(files_checked=0, threats_total=0, last_infection_ts=None, deleted=0, restored=0)
+        d["daily"] = {}
+        d["scans"] = []
+        self._core.store.log("Statistik zurückgesetzt", "info")
+        self._core.store.save()
+        return True
+
     def remove_allow(self, h):
         s = self._core.store.data["settings"]
         s["allow"] = [a for a in s["allow"] if a["hash"] != h]

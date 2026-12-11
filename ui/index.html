@@ -92,7 +92,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opac
 .radar.scanning .sweep{animation-duration:1.4s}
 .radar .scanline{position:absolute;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent);box-shadow:0 0 14px var(--acc);animation:scanline 2.4s ease-in-out infinite;opacity:.7}
 @keyframes scanline{0%,100%{top:12%}50%{top:86%}}
-.bar i{position:relative;overflow:hidden;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar i{position:relative;overflow:hidden}
 .bar.live i:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shimmer 1.3s linear infinite}
 @keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .btn{transition:transform .15s,box-shadow .2s,filter .2s}
@@ -155,7 +155,7 @@ const DEMO = {
     events:0,quarantine:[{id:'a',file:'free_vbucks_gen.exe',threat:'Dropper.Verdacht',score:.94,device:'GAMING-PC',date:'10.12. 14:52',original:'C:\\Users\\Nils\\Downloads\\free_vbucks_gen.exe',size:4400000,hash:'9f2c…',reasons:['Code ist absichtlich unlesbar gemacht','will sich in den Autostart eintragen']}],
     q_bytes:4400000,days:[{d:'FR',files:920,threats:0},{d:'SA',files:1410,threats:0},{d:'SO',files:760,threats:0},{d:'MO',files:1880,threats:1},{d:'DI',files:1120,threats:0},{d:'MI',files:640,threats:0},{d:'DO',files:1284,threats:1}],
     device:{name:'GAMING-PC',os:'Windows 11'},watching:true,run_at_login:true,sig:{running:false,msg:'',last:'10.12. 16:02'},has_key:false,version:'0.6.0',update:{available:false,checked_txt:'10.12. 20:10',error:null},exclude_dirs:[],allow:[{hash:'ab',file:'mein_tool.exe',date:'09.12. 20:11'}],autostart_count:3,autostart:[{name:'Discord',where:'Registry (HKCU)'},{name:'Steam',where:'Registry (HKCU)'},{name:'SecurityHealth',where:'Registry (HKLM)'}],watch_dirs:['C:\\Users\\Nils\\Downloads']}),
-  next_event:()=>null,event_action:()=>true,start_scan:()=>true,stop_scan:()=>true,set_setting:()=>true,q_restore:()=>'',q_delete:()=>true,set_run_at_login:()=>true,update_signatures:()=>true,add_dir:()=>true,remove_dir:()=>true,remove_allow:()=>true,set_threshold:()=>true,check_update:()=>false,install_update:()=>false,finding_action:()=>true
+  next_event:()=>null,event_action:()=>true,start_scan:()=>true,stop_scan:()=>true,set_setting:()=>true,q_restore:()=>'',q_delete:()=>true,set_run_at_login:()=>true,update_signatures:()=>true,add_dir:()=>true,remove_dir:()=>true,remove_allow:()=>true,set_threshold:()=>true,check_update:()=>false,install_update:()=>false,finding_action:()=>true,reset_stats:()=>true
 };
 const call = async (fn, ...a) => demo ? DEMO[fn](...a) : await window.pywebview.api[fn](...a);
 
@@ -270,7 +270,7 @@ function pageScan(){
       ${S.scans.map(x=>`<tr><td style="color:var(--muted)">${esc(x.when)}</td><td style="color:#fff;font-weight:700">${esc(x.kind.toUpperCase())}</td><td>${num(x.files)}</td><td style="color:var(--muted)">${Math.floor(x.dur/60)}:${String(x.dur%60).padStart(2,'0')}</td><td class="${x.result==='sauber'?'':'bad'}" style="font-weight:700;color:${x.result==='sauber'?'var(--acc)':''}">${esc(x.result)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Noch kein Scan.</td></tr>'}
       </tbody></table></div>
     <div class="box col" style="flex:1 1 320px;gap:8px;font-size:12px"><span class="lbl">ENGINE</span>
-      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Stufen</span><span>${esc(S.engine)}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:16px"><span style="color:var(--muted);flex:none">Stufen</span><span style="text-align:right">${esc(S.engine)}</span></div>
       <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">KI-Modell</span><span class="${S.ai_ok?'':'warn'}">${S.ai_ok?'EMBER geladen':'fehlt'}</span></div>
       <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Signaturen</span><span>${num(S.signatures)}</span></div>
       <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Grenze „gefährlich“</span><span>${S.settings.threshold}</span></div>
@@ -394,6 +394,7 @@ function pageEinstellungen(){
   <div class="box" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
     <div style="flex:1"><span class="lbl">VERSION</span><div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px">Wisp ${esc(S.version)}</div>
     <div style="color:var(--dim);font-size:12px;margin-top:4px">${S.update.error?esc(S.update.error):S.update.available?'Update auf '+esc(S.update.latest)+' verfügbar':'Zuletzt nach Updates gesucht: '+esc(S.update.checked_txt)}</div></div>
+    <button class="btn ghost" onclick="if(confirm('Statistik (geprüfte Dateien, Bedrohungen, Verlauf) zurücksetzen?')) call('reset_stats').then(()=>refresh(true))">STATISTIK ZURÜCKSETZEN</button>
     ${S.update.available?`<button class="btn" onclick="call('install_update').then(()=>refresh(true))" ${S.update.installing?'disabled':''}>${S.update.installing?'LÄDT '+S.update.progress+' %':'JETZT AKTUALISIEREN'}</button>`:`<button class="btn ghost" onclick="call('check_update').then(()=>refresh(true))">NACH UPDATES SUCHEN</button>`}
   </div></div>`;
 }
