@@ -65,11 +65,23 @@ def last_update():
         return None
 
 
+def _set_full_pause(sec):
+    (data_dir() / "signatures_full_next.ts").write_text(str(time.time() + sec))
+
+
+def full_allowed():
+    """Komplettliste nur selten versuchen (abuse.ch erlaubt höchstens 1x pro Stunde, bremst sonst bis 72 Std.)."""
+    try:
+        return time.time() >= float((data_dir() / "signatures_full_next.ts").read_text())
+    except Exception:
+        return True
+
+
 def full_done():
     return (data_dir() / "signatures_full.ts").exists()
 
 
-def _download_resume(url, key, path, timeout, tries=40):
+def _download_resume(url, key, path, timeout, tries=6):
     """Lädt eine große Datei und macht nach Verbindungsabbrüchen dort weiter, wo sie aufgehört hat."""
     import http.client
     if path.exists():
@@ -109,13 +121,14 @@ def _download_resume(url, key, path, timeout, tries=40):
                 return
             raise
         except (http.client.IncompleteRead, ConnectionError, TimeoutError, OSError):
-            time.sleep(2)
+            time.sleep(20)
     raise RuntimeError(f"Download bricht immer wieder ab ({path.stat().st_size if path.exists() else 0} Bytes)")
 
 
 def update_full(key: str, timeout=300) -> int:
     """Lädt einmal die komplette MalwareBazaar-Liste (alle Hashes, zip). abuse.ch: höchstens 1x pro Stunde."""
     key = re.sub(r"[\s\"'<>]", "", key or "")
+    _set_full_pause(3 * 3600)     # schon vor dem Versuch: auch bei Absturz nicht gleich wieder
     tmp = data_dir() / "full_download.zip"
     errors = []
     for url in FULL_URLS:
@@ -126,10 +139,14 @@ def update_full(key: str, timeout=300) -> int:
             errors.append(url.rsplit("/", 1)[1] + ": keine zip")
         except urllib.error.HTTPError as e:
             errors.append(url.rsplit("/", 1)[1] + f": HTTP {e.code}")
+            if e.code == 429:     # abuse.ch bremst: nicht weiter anfragen, 24 Std. Pause
+                _set_full_pause(24 * 3600)
+                raise RuntimeError("abuse.ch bremst gerade (zu viele Anfragen) – neuer Versuch in 24 Std.")
         except Exception as e:
             errors.append(url.rsplit("/", 1)[1] + f": {e}")
     else:
-        raise RuntimeError(" | ".join(errors))
+        _set_full_pause(6 * 3600)
+        raise RuntimeError(" | ".join(errors) + " – neuer Versuch in 6 Std.")
     new = set()
     with zipfile.ZipFile(tmp) as z:
         for name in z.namelist():

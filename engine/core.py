@@ -220,7 +220,7 @@ class Core:
                 key = self.store.data["settings"].get("abuse_key", "")
                 n = signatures.update(key)
                 full_err = ""
-                if not signatures.full_done() and time.time() - self._full_try > 3600:
+                if not signatures.full_done() and signatures.full_allowed() and time.time() - self._full_try > 3600:
                     self._full_try = time.time()
                     self.sig_state = {"running": True, "msg": "Lade Komplettliste (einmalig, kann dauern) …"}
                     try:
@@ -242,7 +242,7 @@ class Core:
         from . import signatures
         while True:
             last = signatures.last_update()
-            if self.store.data["settings"].get("abuse_key") and (not last or time.time() - last > 86400 or not signatures.full_done()):
+            if self.store.data["settings"].get("abuse_key") and (not last or time.time() - last > 86400 or (not signatures.full_done() and signatures.full_allowed())):
                 self.update_signatures()
             time.sleep(3600)
 
