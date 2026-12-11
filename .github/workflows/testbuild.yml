@@ -1,0 +1,74 @@
+name: Testbuild
+
+# Neue Version veröffentlichen: VERSION in engine/version.py hochzählen und auf main pushen.
+# Gibt es zu der Version noch kein Release, baut GitHub Wisp-Setup.exe und veröffentlicht v<VERSION>.
+on:
+  push:
+    branches: [main]
+    paths: ["ci/**", "engine/ai.py", "engine/ember/**", "requirements.txt"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Version lesen
+        id: ver
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Select-String -Path engine/version.py -Pattern 'VERSION = "(.+)"').Matches[0].Groups[1].Value
+          "APPVER=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+          gh release view "v$v" --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { "exists=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append; Write-Host "v$v gibt es schon" }
+          else { "exists=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append }
+          exit 0
+
+      - name: Pakete
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller huggingface_hub
+
+      - name: KI-Modell holen (EMBER2024)
+        run: python ci/get_model.py
+
+      - name: KI testen
+        continue-on-error: true
+        shell: pwsh
+        run: python ci/test_ai.py 2>&1 | Tee-Object -FilePath model/TEST.txt; Add-Content model/MODEL_INFO.txt "`n--- KI-Test ---"; Get-Content model/TEST.txt | Add-Content model/MODEL_INFO.txt
+
+      - name: Wisp.exe bauen
+        run: >
+          pyinstaller --noconfirm --clean --windowed --icon wisp.ico --name Wisp
+          --add-data "ui;ui" --add-data "signatures.txt;." --add-data "wisp.ico;."
+          --add-data "model;model" --add-data "engine/ember/pefile_warnings.txt;engine/ember"
+          --collect-all lightgbm --collect-data signify --collect-submodules oscrypto
+          --hidden-import sklearn.feature_extraction._hashing_fast
+          --hidden-import pystray._win32 wisp.py
+
+      - name: Inno Setup installieren
+        run: choco install innosetup -y --no-progress
+
+      - name: Wisp-Setup.exe bauen
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyVersion=$env:APPVER" installer\wisp.iss
+
+      - name: Test-Vorabversion veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test-${{ github.run_number }}
+          name: Testbuild ${{ github.run_number }} (nicht installieren)
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: dist/Wisp-Setup.exe
+          body_path: model/MODEL_INFO.txt
