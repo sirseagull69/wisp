@@ -182,14 +182,16 @@ class Core:
             except OSError:
                 key = None
             st["current"] = str(p)
-            if key and cache.get(key) == sig_count:   # schon geprüft, sauber, keine neuen Signaturen
+            cached = cache.get(key) if key else None
+            # schon geprüft & sauber: nur den gemerkten Fingerabdruck gegen die (evtl. neuen) Signaturen halten
+            if isinstance(cached, str) and len(cached) == 64 and cached not in self.scanner.signatures:
                 verdict = "sauber"
                 self.store.count_file(False)
             else:
                 r = self.check(p, "scan")
                 verdict = r["verdict"]
-                if key and verdict in ("sauber", "erlaubt"):
-                    cache[key] = sig_count
+                if key and verdict in ("sauber", "erlaubt") and len(r.get("hash") or "") == 64:
+                    cache[key] = r["hash"]
             with lock:
                 st["done"] += 1
                 if verdict in ("gefährlich", "verdächtig"):
