@@ -46,6 +46,9 @@ jobs:
         continue-on-error: true
         run: python ci/test_ai.py
 
+      - name: Schriften holen
+        run: python ci/get_fonts.py
+
       - name: Wisp.exe bauen
         run: >
           pyinstaller --noconfirm --clean --windowed --icon wisp.ico --name Wisp

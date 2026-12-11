@@ -46,6 +46,9 @@ jobs:
         shell: pwsh
         run: python ci/test_ai.py 2>&1 | Tee-Object -FilePath model/TEST.txt; Add-Content model/MODEL_INFO.txt "`n--- KI-Test ---"; Get-Content model/TEST.txt | Add-Content model/MODEL_INFO.txt
 
+      - name: Schriften holen
+        run: python ci/get_fonts.py
+
       - name: Wisp.exe bauen
         run: >
           pyinstaller --noconfirm --clean --windowed --icon wisp.ico --name Wisp

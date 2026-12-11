@@ -5,3 +5,4 @@ dist/
 *.spec
 model/*.txt
 !model/HIER-MODELL-ABLEGEN.txt
+ui/fonts/
