@@ -35,9 +35,9 @@ try:
 except Exception as e:
     finish(f"KI-Modell: Liste konnte nicht geladen werden: {e!r}")
 say("Modelle im Repo:", files, "| Merkmale Extraktor:", dim)
+PREFER = ["EMBER2024_PE.model", "EMBER2024_all.model"]
 def rank(name):
-    n = name.lower()
-    return (any(s in n for s in SKIP), "pe" not in n and "win" not in n and "all" not in n, n)
+    return (PREFER.index(name) if name in PREFER else 99, name)
 chosen, info = None, []
 for f in sorted(files, key=rank):
     if any(s in f.lower() for s in SKIP):

@@ -17,6 +17,7 @@ class AI:
         self.extractor = None
         self.error = None
         self.name = None
+        self.last_error = None
         files = sorted(MODEL_DIR.glob("*.model")) + sorted(MODEL_DIR.glob("*.txt"))
         files = [f for f in files if f.name != "MODEL_INFO.txt" and not f.name.startswith("HIER")]
         if not files:
@@ -46,5 +47,6 @@ class AI:
             import numpy as np
             vec = np.array(self.extractor.feature_vector(data), dtype=np.float32)
             return float(self.model.predict([vec])[0])
-        except Exception:
+        except Exception as e:
+            self.last_error = repr(e)
             return None
