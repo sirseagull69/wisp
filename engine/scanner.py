@@ -45,7 +45,6 @@ SUSPICIOUS_IMPORTS = {
     "GetAsyncKeyState": "fragt Tastendrücke ab (typisch für Keylogger)",
     "URLDownloadToFileA": "lädt heimlich Dateien aus dem Internet",
     "URLDownloadToFileW": "lädt heimlich Dateien aus dem Internet",
-    "IsDebuggerPresent": "prüft, ob es beobachtet wird",
     "CryptEncrypt": "verschlüsselt Daten (Ransomware-Verdacht)",
 }
 SUSPICIOUS_STRINGS = [
