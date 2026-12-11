@@ -271,7 +271,7 @@ function findings(sc){
   if (!f.length) return sc.phase === 'fertig' ? `<div class="p cut" style="padding:14px 18px;border-color:var(--acc);display:flex;gap:14px"><b style="color:var(--acc);letter-spacing:2px">✓ ERGEBNIS</b><span>Keine Bedrohungen gefunden.</span></div>` : '';
   const open = f.filter(x => !x.done).length;
   return `<section class="alarm" style="padding:16px 18px;display:flex;flex-direction:column;gap:6px;animation:none">
-    <div style="display:flex;justify-content:space-between;align-items:center"><b class="bad" style="letter-spacing:2px">${sc.running?'BISHER GEFUNDEN':'ERGEBNIS'} · ${f.length} FUND${f.length>1?'E':''}</b><span class="lbl">${open?open+' OFFEN':'ALLES ERLEDIGT'}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><b class="bad" style="letter-spacing:2px">${sc.running?'BISHER GEFUNDEN':'ERGEBNIS'} · ${f.length} FUND${f.length>1?'E':''}</b><span style="display:flex;gap:12px;align-items:center"><span class="lbl">${open?open+' OFFEN':'ALLES ERLEDIGT'}</span>${open>1&&!sc.running?`<button class="b ghost sm" onclick="allowAll()">ALLE ERLAUBEN</button>`:''}</span></div>
     ${f.map((x,i)=>`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(255,61,203,.2)">
       <div style="flex:1 1 340px;min-width:0"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b style="color:#fff">${esc(x.file)}</b><span style="font-size:11px;font-weight:700;color:${x.verdict==='gefährlich'?'var(--bad)':'var(--warn)'}">${esc(x.verdict.toUpperCase())} · ${Math.round(x.score*100)} %</span>${x.quarantined&&!x.done?'<span class="lbl">IN QUARANTÄNE</span>':''}</div>
         <div class="ell" style="color:var(--dim);font-size:11px">${esc(x.path)}</div><div style="color:#E9D3E2;font-size:12px">${esc((x.reasons||[]).slice(0,2).join(' · '))}</div></div>
@@ -279,6 +279,7 @@ function findings(sc){
     </div>`).join('')}
   </section>`;
 }
+async function allowAll(){ if(!confirm('Alle offenen Funde erlauben? Nur machen, wenn du die Programme kennst.')) return; const f=S.scan.findings||[]; for(let i=0;i<f.length;i++) if(!f[i].done) await call('finding_action', i, 'allow'); refresh(true); }
 async function fAct(i, a){ if (a === 'delete' && !confirm('Datei endgültig löschen?')) return; await call('finding_action', i, a); refresh(true); }
 
 // ---------- GERÄTE ----------

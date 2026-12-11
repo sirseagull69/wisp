@@ -170,11 +170,12 @@ class Scanner:
                     reasons.append(f"Die KI hält die Datei eher für harmlos ({round(ai * 100)} %)")
                 # KI zählt stärker; sagt sie „harmlos“, werden Regel-Fehlalarme gedämpft
                 score = max(0.65 * ai + 0.35 * score, score if ai >= 0.3 else score * 0.7)
-                if ai >= 0.9:
+                if str(p).lower().startswith(SYSTEM_DIRS):
+                    # Programme-/Windows-Ordner (nur mit Admin-Rechten beschreibbar): die KI allein sperrt hier nichts ein.
+                    # Sehr sichere Treffer werden nur als „verdächtig“ gemeldet, der Rest gar nicht.
+                    score = min(score, self.threshold - 0.25) if ai < 0.9 else min(max(score, ai), self.threshold - 0.05)
+                elif ai >= 0.9:
                     score = max(score, ai)
-                elif str(p).lower().startswith(SYSTEM_DIRS):
-                    # Programme-/Windows-Ordner (nur mit Admin-Rechten beschreibbar): unsichere KI-Treffer nicht melden
-                    score = min(score, self.threshold - 0.25)
 
         res["score"] = round(min(score, 1.0), 2)
         res["reasons"] = reasons[:5]
