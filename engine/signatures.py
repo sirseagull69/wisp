@@ -18,17 +18,24 @@ def online_file():
 def update(key: str, timeout=30) -> int:
     """Lädt die Liste der letzten Funde (ca. 48 Std.) und hängt sie an die lokale Online-Liste an.
     Braucht einen kostenlosen Auth-Key von https://auth.abuse.ch/"""
-    key = (key or "").strip()
+    key = re.sub(r"[\s\"'<>]", "", key or "")
     if not key:
         raise RuntimeError("Kein abuse.ch-Key eingetragen (kostenlos auf auth.abuse.ch)")
-    req = urllib.request.Request(URL.format(key=key), headers={"User-Agent": "Wisp/0.3", "Auth-Key": key})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            text = r.read().decode("utf-8", errors="ignore")
-    except urllib.error.HTTPError as e:
-        if e.code in (401, 403):
-            raise RuntimeError("abuse.ch-Key ungültig") from None
-        raise
+    text, last = None, None
+    # erst Key im Pfad (wie in der Doku), sonst als Parameter
+    for url in (URL.format(key=key), "https://mb-api.abuse.ch/v2/files/exports/recent.csv?auth-key=" + key):
+        req = urllib.request.Request(url, headers={"User-Agent": "Wisp", "Auth-Key": key})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                text = r.read().decode("utf-8", errors="ignore")
+            break
+        except urllib.error.HTTPError as e:
+            last = e
+    if text is None:
+        code = getattr(last, "code", "?")
+        if code in (401, 403):
+            raise RuntimeError(f"abuse.ch lehnt den Key ab (HTTP {code}) – Key neu kopieren oder ein paar Minuten warten")
+        raise RuntimeError(f"abuse.ch antwortet mit HTTP {code}")
     new = set(FIND64.findall(text.lower()))
     if not new:
         raise RuntimeError("Keine Hashes in der Antwort gefunden")

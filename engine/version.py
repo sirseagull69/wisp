@@ -1,3 +1,3 @@
 """Version und Update-Quelle. Zum Veröffentlichen VERSION hochzählen und auf main pushen – GitHub baut dann das Setup."""
-VERSION = "0.8.2"
+VERSION = "0.8.3"
 REPO = "sirseagull69/wisp"
