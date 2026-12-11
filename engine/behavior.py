@@ -76,7 +76,7 @@ class BehaviorGuard:
         self.seen_pids = set()
         self.alerted = set()
         self.observer = None
-        self.stats = {"processes_checked": 0, "blocked": 0}
+        self.stats = {"processes_checked": 0, "blocked": 0, "alerts": 0}
 
     # ---------- Köder-Dateien ----------
     def plant_canaries(self):
@@ -275,8 +275,11 @@ class BehaviorGuard:
         if (name, why) in self.alerted:
             return
         self.alerted.add((name, why))
-        self.stats["blocked"] += 1
-        self.core.store.log(f"VERHALTEN: {name} {why} → {'gestoppt' if killed else 'nicht gestoppt'}", "bad")
+        self.stats["blocked"] += int(killed)
+        self.stats["alerts"] += 1
+        self.core.store.log(f"VERHALTEN: {name} {why} → {'gestoppt' if killed else 'nur gemeldet'}", "bad" if sure else "warn")
+        if not sure:      # Massen-Umbenennen ohne Köder-Treffer: nur ins Protokoll, kein Alarmfenster
+            return
         self._event(name, exe if killed else None, why, "Ransomware.Verhalten" if sure else "Ransomware.Verdacht",
                     0.98 if sure else 0.65, killed)
 
@@ -295,6 +298,7 @@ class BehaviorGuard:
             except Exception:
                 pass
         self.stats["blocked"] += int(killed)
+        self.stats["alerts"] += 1
         self.core.store.log(f"VERHALTEN: {name} {why}{' → gestoppt' if killed else ''}", "bad" if critical else "warn")
         res_exe = exe if critical else None  # nur bei kritischen Funden wird die Programmdatei eingesperrt
         self._event(name, res_exe, why, "Verhalten.Kritisch" if critical else "Verhalten.Verdacht",

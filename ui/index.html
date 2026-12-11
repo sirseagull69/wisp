@@ -378,7 +378,7 @@ function pageEinstellungen(){
     <div class="p cut" style="padding:20px;display:flex;flex-direction:column;gap:4px">
       <span class="lbl" style="margin-bottom:8px">SCHUTZ-MODULE</span>
       ${mods.map(([n,d,k,on])=>`<div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid rgba(198,255,61,.08)"><div style="flex:1"><div style="font-size:13px;font-weight:700;color:#fff;letter-spacing:1px">${n}</div><div style="font-size:11px;color:var(--muted)">${d}</div></div>${sw(k,!!on)}</div>`).join('')}
-      ${b.running?`<div style="font-size:11px;color:var(--dim);padding-top:8px">Verhaltens-Wächter: ${b.canaries} Köder-Dateien · ${num(b.processes_checked)} Prozesse geprüft · ${b.blocked} gestoppt</div>`:''}
+      ${b.running?`<div style="font-size:11px;color:var(--dim);padding-top:8px">Verhaltens-Wächter: ${b.canaries} Köder-Dateien · ${num(b.processes_checked)} Prozesse geprüft · ${b.blocked} gestoppt · ${b.alerts||0} Hinweise</div>`:''}
     </div>
     <div style="display:flex;flex-direction:column;gap:22px">
       <div class="p" style="padding:20px;display:flex;flex-direction:column;gap:12px">
