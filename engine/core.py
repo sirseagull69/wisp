@@ -166,7 +166,24 @@ class Core:
         except Exception:
             pass
 
+    @staticmethod
+    def _keep_awake(on):
+        """Windows nicht in den Energiesparmodus schicken, solange gescannt wird (Bildschirm darf aus)."""
+        try:
+            import ctypes
+            ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+            ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
+        except Exception:
+            pass
+
     def _scan_worker(self, kind, folder):
+        self._keep_awake(True)
+        try:
+            self._scan_worker_inner(kind, folder)
+        finally:
+            self._keep_awake(False)
+
+    def _scan_worker_inner(self, kind, folder):
         st = self.scan_state
         files = self.targets(kind, folder)
         st["total"] = len(files)
