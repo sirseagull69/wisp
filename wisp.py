@@ -114,6 +114,37 @@ class Api:
         self._core.store.save()
         return True
 
+    # ---------- Scan-Ergebnis: Aktionen pro Fund ----------
+    def finding_action(self, idx, action):
+        fl = self._core.scan_state.get("findings") or []
+        if not (0 <= idx < len(fl)) or fl[idx].get("done"):
+            return False
+        f = fl[idx]
+        qid = f.get("quarantined")
+        try:
+            if action == "quarantine" and not qid and os.path.exists(f["path"]):
+                f["quarantined"] = quarantine.put(f)["id"]
+                self._core.store.log(f"{f['file']} → in Quarantäne", "warn")
+                return True
+            if action == "delete":
+                if qid:
+                    quarantine.delete(qid)
+                elif os.path.exists(f["path"]):
+                    os.remove(f["path"])
+                self._core.store.data["stats"]["deleted"] += 1
+                self._core.store.log(f"{f['file']} → gelöscht", "bad")
+            elif action == "allow":
+                if qid:
+                    quarantine.restore(qid)
+                self._core.allow(f)
+                self._core.store.data["stats"]["restored"] += 1
+                self._core.store.log(f"{f['file']} → von dir erlaubt", "warn")
+            f["done"] = {"delete": "gelöscht", "allow": "erlaubt"}.get(action, action)
+        except Exception as e:
+            f["done"] = f"Fehler: {e}"
+        self._core.store.save()
+        return True
+
     # ---------- Scans ----------
     def start_scan(self, kind):
         target = None
@@ -319,6 +350,16 @@ def main():
             except Exception:
                 pass
     core.on_event = on_event
+
+    def on_scan_done(st):
+        n = len(st.get("findings") or [])
+        if tray.icon:
+            try:
+                tray.icon.notify("Keine Bedrohungen gefunden." if not n else f"{n} Fund(e) – Details in Wisp unter SCAN.",
+                                 f"Wisp: {st['kind'].capitalize()}scan fertig")
+            except Exception:
+                pass
+    core.on_scan_done = on_scan_done
 
     def on_closing():
         if tray.icon:      # Fenster schließen = in den Tray, Schutz läuft weiter

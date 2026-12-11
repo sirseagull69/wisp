@@ -31,6 +31,7 @@ class Core:
         self.scanner.threshold = float(self.store.data["settings"].get("threshold", 0.7))
         self.events = []          # Funde für die Oberfläche (Fund-Fenster)
         self.on_event = None      # wird von wisp.py gesetzt (Windows-Benachrichtigung)
+        self.on_scan_done = None  # Benachrichtigung „Scan fertig“
         self.sig_state = {"running": False, "msg": ""}
         self.autostart_now = []
         self.scan_state = {"running": False}
@@ -79,6 +80,11 @@ class Core:
                     self.store.log(f"{res['file']} → gefährlich, Quarantäne fehlgeschlagen: {e}", "bad")
             else:
                 self.store.log(f"{res['file']} → {res['verdict'].upper()} {res['score']}", "warn")
+            if source == "scan":
+                # Beim Scan kein Fenster: Funde sammeln, Zusammenfassung am Ende
+                self.scan_state.setdefault("findings", []).append(
+                    {k: res.get(k) for k in ("file", "path", "verdict", "threat", "score", "reasons", "quarantined", "hash", "size")})
+                return res
             self.events.append(res)
             if self.on_event:
                 try:
@@ -123,7 +129,7 @@ class Core:
             return False
         self._stop.clear()
         self.scan_state = {"running": True, "kind": kind, "phase": "Dateien suchen …", "done": 0, "total": 0,
-                           "threats": 0, "current": "", "started": time.time(), "stream": []}
+                           "threats": 0, "current": "", "started": time.time(), "stream": [], "findings": []}
         threading.Thread(target=self._scan_worker, args=(kind, folder), daemon=True).start()
         return True
 
@@ -189,6 +195,12 @@ class Core:
         self.store.log(f"{kind}scan fertig: {st['done']} Dateien, {result}", "ok" if not st["threats"] else "bad")
         st["running"] = False
         st["phase"] = "fertig"
+        st["ended"] = time.time()
+        if self.on_scan_done:
+            try:
+                self.on_scan_done(st)
+            except Exception:
+                pass
 
     def stop_scan(self):
         self._stop.set()

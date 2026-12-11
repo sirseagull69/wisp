@@ -14,7 +14,7 @@ Funktionen:
 - **Autostart-Wache:** meldet neue Autostart-Einträge
 - **Scans:** Schnell-, Voll-, Ordner- und Datei-Scan
 - **Quarantäne:** verschoben und verschlüsselt, wiederherstellbar
-- **Fund-Fenster** mit Erklärung plus Windows-Benachrichtigung
+- **Fund-Fenster** bei der Download-Wache, beim Scan stattdessen eine Ergebnis-Liste am Ende plus Windows-Benachrichtigung
 - **Tray-Symbol:** Fenster schließen = Wisp läuft unten rechts weiter, Beenden über Rechtsklick aufs Symbol
 - **Mit Windows starten** (Schalter auf der Schutz-Seite)
 - **Signatur-Update:** einmal am Tag automatisch von MalwareBazaar, oder per Knopf
@@ -36,14 +36,9 @@ Beim ersten Start meldet Windows evtl. „Unbekannter Herausgeber“ (nicht sign
 
 Wisp speichert alles unter `%APPDATA%\Wisp` (Log, Statistik, Quarantäne).
 
-## Schritt 3 – KI-Modell (optional)
+## KI-Modell
 
-1. `pip install -r requirements-ki.txt`
-2. Den EMBER-2018-Datensatz laden: `https://ember.elastic.co/ember_dataset_2018_2.tar.bz2` (ca. 1,6 GB). Darin liegt das fertige Modell `ember_model_2018.txt`.
-3. Die Datei nach `model\ember_model_2018.txt` kopieren und Wisp über `start.bat` starten (das KI-Modell geht vorerst nur in der Entwickler-Version)
-4. Wisp neu starten. Unter SCAN → ENGINE sollte jetzt „EMBER geladen“ stehen.
-
-⚠️ Experimentell: Das EMBER-Projekt wird nicht mehr gepflegt und braucht teils eine ältere `lief`-Version. Klappt das Laden nicht, zeigt Wisp den Fehler unter SCAN → ENGINE an und läuft einfach ohne KI weiter.
+Wisp bringt ein KI-Modell aus **EMBER2024** mit (Datensatz mit 3,2 Mio. Dateien, gesammelt 2023–2024, Apache-2.0). Der GitHub-Build lädt es automatisch und packt es ins Setup. Es prüft Windows-Programme bis 12 MB und gibt eine Wahrscheinlichkeit für „Schadsoftware“ aus. Hält es eine Datei für harmlos, dämpft das Fehlalarme der Regeln.
 
 ## Neue Version veröffentlichen
 

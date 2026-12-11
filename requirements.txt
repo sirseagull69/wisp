@@ -1,5 +1,9 @@
 pywebview>=5.0
-pefile>=2023.2.7
+pefile>=2024.8.26
 watchdog>=4.0
 pystray>=0.19
 Pillow>=10
+lightgbm>=4.5
+numpy
+scikit-learn>=1.5
+signify>=0.7.1

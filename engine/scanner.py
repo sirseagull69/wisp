@@ -22,7 +22,6 @@ except Exception:  # pragma: no cover
 
 BASE = Path(__file__).resolve().parent.parent
 SIG_FILE = BASE / "signatures.txt"
-MODEL_FILE = BASE / "model" / "ember_model_2018.txt"
 
 EXEC_EXT = {".exe", ".dll", ".scr", ".com", ".sys", ".cpl", ".msi"}
 SCRIPT_EXT = {".js", ".jse", ".vbs", ".vbe", ".ps1", ".bat", ".cmd", ".hta", ".wsf", ".lnk", ".jar"}
@@ -93,30 +92,16 @@ class Scanner:
                         sigs.add(line)
         self.signatures = sigs
 
-    # ---------- KI-Modell ----------
+    # ---------- KI-Modell (EMBER2024) ----------
     def _load_model(self):
-        if not MODEL_FILE.exists():
-            self.ai_error = "Kein KI-Modell installiert (siehe README, Schritt 3)"
-            return
-        try:
-            import lightgbm as lgb
-            import ember  # noqa: F401
-            self.model = lgb.Booster(model_file=str(MODEL_FILE))
-        except Exception as e:
-            self.ai_error = f"KI-Modell konnte nicht geladen werden: {e}"
+        from .ai import AI
+        self.ai = AI()
+        self.model = self.ai.model
+        self.ai_error = self.ai.error
 
     @property
     def engine_name(self):
-        return "Signaturen + Heuristik + KI (EMBER)" if self.model else "Signaturen + Heuristik"
-
-    def _ai_score(self, data: bytes):
-        if not self.model:
-            return None
-        try:
-            import ember
-            return float(ember.predict_sample(self.model, data))
-        except Exception:
-            return None
+        return "Signaturen + Heuristik + KI (EMBER2024)" if self.model else "Signaturen + Heuristik"
 
     # ---------- Hauptfunktion ----------
     def wants(self, path) -> bool:
@@ -160,17 +145,18 @@ class Scanner:
 
         ext = p.suffix.lower()
         if ext in EXEC_EXT and self.model:
-            try:
-                ai = self._ai_score(p.read_bytes())
-            except Exception:
-                ai = None
+            ai = self.ai.score(p)
             if ai is not None:
                 res["engine"].append("ki")
                 res["ai"] = round(ai, 3)
-                if ai > 0.8:
+                if ai >= 0.6:
                     reasons.insert(0, f"Die KI hält die Datei zu {round(ai * 100)} % für Schadsoftware")
-                # KI zählt stärker, Heuristik ergänzt
-                score = max(score, ai * 0.75 + score * 0.25) if ai > score else score * 0.6 + ai * 0.4
+                elif ai < 0.3 and score > 0:
+                    reasons.append(f"Die KI hält die Datei eher für harmlos ({round(ai * 100)} %)")
+                # KI zählt stärker; sagt sie „harmlos“, werden Regel-Fehlalarme gedämpft
+                score = max(0.65 * ai + 0.35 * score, score if ai >= 0.3 else score * 0.7)
+                if ai >= 0.9:
+                    score = max(score, ai)
 
         res["score"] = round(min(score, 1.0), 2)
         res["reasons"] = reasons[:5]

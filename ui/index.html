@@ -103,7 +103,7 @@ const DEMO = {
     events:0,quarantine:[{id:'a',file:'free_vbucks_gen.exe',threat:'Dropper.Verdacht',score:.94,device:'GAMING-PC',date:'10.12. 14:52',original:'C:\\Users\\Nils\\Downloads\\free_vbucks_gen.exe',size:4400000,hash:'9f2c…',reasons:['Code ist absichtlich unlesbar gemacht','will sich in den Autostart eintragen']}],
     q_bytes:4400000,days:[{d:'FR',files:920,threats:0},{d:'SA',files:1410,threats:0},{d:'SO',files:760,threats:0},{d:'MO',files:1880,threats:1},{d:'DI',files:1120,threats:0},{d:'MI',files:640,threats:0},{d:'DO',files:1284,threats:1}],
     device:{name:'GAMING-PC',os:'Windows 11'},watching:true,run_at_login:true,sig:{running:false,msg:'',last:'10.12. 16:02'},has_key:false,version:'0.6.0',update:{available:false,checked_txt:'10.12. 20:10',error:null},exclude_dirs:[],allow:[{hash:'ab',file:'mein_tool.exe',date:'09.12. 20:11'}],autostart_count:3,autostart:[{name:'Discord',where:'Registry (HKCU)'},{name:'Steam',where:'Registry (HKCU)'},{name:'SecurityHealth',where:'Registry (HKLM)'}],watch_dirs:['C:\\Users\\Nils\\Downloads']}),
-  next_event:()=>null,event_action:()=>true,start_scan:()=>true,stop_scan:()=>true,set_setting:()=>true,q_restore:()=>'',q_delete:()=>true,set_run_at_login:()=>true,update_signatures:()=>true,add_dir:()=>true,remove_dir:()=>true,remove_allow:()=>true,set_threshold:()=>true,check_update:()=>false,install_update:()=>false
+  next_event:()=>null,event_action:()=>true,start_scan:()=>true,stop_scan:()=>true,set_setting:()=>true,q_restore:()=>'',q_delete:()=>true,set_run_at_login:()=>true,update_signatures:()=>true,add_dir:()=>true,remove_dir:()=>true,remove_allow:()=>true,set_threshold:()=>true,check_update:()=>false,install_update:()=>false,finding_action:()=>true
 };
 const call = async (fn, ...a) => demo ? DEMO[fn](...a) : await window.pywebview.api[fn](...a);
 
@@ -211,6 +211,7 @@ function pageScan(){
       ${(sc.stream||[]).map(s=>`<div><span class="${s.r==='OK'||s.r==='ERLAUBT'?'ok':'bad'}" style="width:90px;flex:none">${esc(s.r)}</span><span class="ell" style="color:var(--muted)">${esc(s.p)}</span></div>`).join('') || '<div class="empty">Starte einen Scan.</div>'}
     </div>
   </div>
+  ${findingsBox(sc)}
   <div class="row">
     <div class="box" style="flex:999 1 520px;padding:0;overflow-x:auto"><div class="lbl" style="padding:14px">LETZTE SCANS</div>
       <table><thead><tr><th>WANN</th><th>ART</th><th>DATEIEN</th><th>DAUER</th><th>ERGEBNIS</th></tr></thead><tbody>
@@ -231,6 +232,30 @@ function pageScan(){
     </div>
   </div></div>`;
 }
+
+function findingsBox(sc){
+  const f = sc.findings || [];
+  if (!f.length) return sc.phase === 'fertig' ? `<div class="box" style="border-color:#2B3A1E;background:#0E1509;display:flex;gap:14px;align-items:center"><b style="color:var(--acc)">✓ ERGEBNIS</b><span>Keine Bedrohungen gefunden.</span></div>` : '';
+  const open = f.filter(x => !x.done).length;
+  return `<div class="box col" style="gap:10px;border-color:#5A1F27;background:#120C0F">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <b class="bad" style="letter-spacing:1px">${sc.running ? 'BISHER GEFUNDEN' : 'ERGEBNIS'} · ${f.length} FUND${f.length>1?'E':''}</b>
+      <span style="font-size:12px;color:var(--muted)">${open ? open + ' noch offen' : 'alles erledigt'}</span>
+    </div>
+    ${f.map((x,i) => `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid #2E1A1F">
+      <div style="flex:1 1 340px;min-width:0">
+        <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b style="color:#fff">${esc(x.file)}</b><span class="${x.verdict==='gefährlich'?'bad':'warn'}" style="font-size:12px;font-weight:700">${esc(x.verdict.toUpperCase())} · ${Number(x.score).toFixed(2)}</span>${x.quarantined&&!x.done?'<span style="font-size:11px;color:var(--muted)">in Quarantäne</span>':''}</div>
+        <div class="ell" style="color:var(--dim);font-size:11px">${esc(x.path)}</div>
+        <div style="color:#B9A3A7;font-size:12px;margin-top:2px">${esc((x.reasons||[]).slice(0,2).join(' · '))}</div>
+      </div>
+      ${x.done ? `<span style="color:var(--muted);font-size:12px">${esc(x.done)}</span>` : `<div style="display:flex;gap:6px">
+        ${x.quarantined ? '' : `<button class="btn" style="min-height:34px;padding:0 10px;font-size:11px" onclick="fAct(${i},'quarantine')">QUARANTÄNE</button>`}
+        <button class="btn red" style="min-height:34px;padding:0 10px;font-size:11px" onclick="fAct(${i},'delete')">LÖSCHEN</button>
+        <button class="btn ghost" style="min-height:34px;padding:0 10px;font-size:11px" onclick="fAct(${i},'allow')">ERLAUBEN</button></div>`}
+    </div>`).join('')}
+  </div>`;
+}
+async function fAct(i, a){ if (a === 'delete' && !confirm('Datei endgültig löschen?')) return; await call('finding_action', i, a); refresh(true); }
 
 function pageGeraete(){
   const st = S.stats, max = Math.max(1, ...S.days.map(d=>d.files));

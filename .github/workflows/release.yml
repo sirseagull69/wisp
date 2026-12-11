@@ -37,12 +37,21 @@ jobs:
       - name: Pakete
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller
+          pip install -r requirements.txt pyinstaller huggingface_hub
+
+      - name: KI-Modell holen (EMBER2024)
+        run: python ci/get_model.py
+
+      - name: KI testen
+        run: python ci/test_ai.py
 
       - name: Wisp.exe bauen
         run: >
           pyinstaller --noconfirm --clean --windowed --icon wisp.ico --name Wisp
           --add-data "ui;ui" --add-data "signatures.txt;." --add-data "wisp.ico;."
+          --add-data "model;model" --add-data "engine/ember/pefile_warnings.txt;engine/ember"
+          --collect-all lightgbm --collect-data signify --collect-submodules oscrypto
+          --hidden-import sklearn.feature_extraction._hashing_fast
           --hidden-import pystray._win32 wisp.py
 
       - name: Inno Setup installieren
@@ -61,6 +70,7 @@ jobs:
           name: Wisp ${{ env.APPVER }}
           target_commitish: ${{ github.sha }}
           files: dist/Wisp-Setup.exe
+          body_path: model/MODEL_INFO.txt
           generate_release_notes: true
 
       - name: Setup als Artefakt
